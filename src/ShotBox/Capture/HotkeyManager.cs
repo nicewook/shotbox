@@ -36,6 +36,7 @@ public sealed class HotkeyManager : IDisposable
             return false;
         }
         _actions[id] = action;
+        Services.ErrorLog.Trace($"registered id={id} {gesture}");
         return true;
     }
 
@@ -47,10 +48,14 @@ public sealed class HotkeyManager : IDisposable
 
     private IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_HOTKEY && _actions.TryGetValue((int)wParam, out var action))
+        if (msg == WM_HOTKEY)
         {
-            handled = true;
-            action();
+            Services.ErrorLog.Trace($"WM_HOTKEY id={(int)wParam}");
+            if (_actions.TryGetValue((int)wParam, out var action))
+            {
+                handled = true;
+                action();
+            }
         }
         return IntPtr.Zero;
     }

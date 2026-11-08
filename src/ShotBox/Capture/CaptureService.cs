@@ -18,15 +18,21 @@ public sealed class CaptureService
     private BitmapSource? _frozen;
     private Int32Rect _virtualBounds;
     private bool _busy;
+    private WindowSnapshot? _windows;
 
     public CaptureService(App app) => _app = app;
 
+    /// <summary>오버레이 호버용: 점 아래 창(control=true면 자식 컨트롤) 영역.</summary>
+    public WindowSnapshot.Item? WindowAt(int x, int y, bool control) => _windows?.At(x, y, control);
+
     public void StartRegion()
     {
+        ErrorLog.Trace($"StartRegion busy={_busy}");
         if (_busy) return;
         _busy = true;
         try
         {
+            _windows = WindowSnapshot.Take((uint)Environment.ProcessId);
             var monitors = Monitors.GetAll();
             _virtualBounds = Monitors.Union(monitors);
             _frozen = ScreenCapture.CaptureRect(_virtualBounds);
@@ -72,6 +78,7 @@ public sealed class CaptureService
     {
         CloseOverlays();
         _frozen = null;
+        _windows = null;
         _busy = false;
     }
 
@@ -84,6 +91,7 @@ public sealed class CaptureService
     /// <param name="hwnd">트레이 메뉴처럼 포그라운드가 바뀐 뒤 호출될 때 미리 잡아 둔 창. null이면 지금 포그라운드.</param>
     public void CaptureActiveWindow(IntPtr? hwnd = null)
     {
+        ErrorLog.Trace($"CaptureActiveWindow busy={_busy}");
         if (_busy) return;
         _busy = true;
         try
@@ -107,6 +115,7 @@ public sealed class CaptureService
 
     public void CaptureMonitorUnderCursor()
     {
+        ErrorLog.Trace($"CaptureMonitorUnderCursor busy={_busy}");
         if (_busy) return;
         _busy = true;
         try

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -9,16 +10,18 @@ using System.Windows.Shapes;
 
 namespace ShotBox.Editor;
 
-public enum Tool { Rect, Line, Arrow, Text, Mosaic, Number, Crop }
+public enum Tool { Select, Rect, Line, Arrow, Text, Mosaic, Number, Crop }
 
 /// <summary>
 /// 편집 보드. Board(Canvas)는 이미지 픽셀 좌표계이고, Viewport(Grid)가 크롭 창 역할을 한다.
+/// 선택 표시(테두리·핸들)는 Viewport 바깥의 SelLayer에 그려 내보내기에 섞이지 않는다.
 /// 내보내기는 Viewport를 VisualBrush로 그려 크롭 크기의 비트맵을 1:1로 만든다.
 /// </summary>
 public sealed class Annotator
 {
     private readonly Canvas _board;
     private readonly Grid _viewport;
+    private readonly Canvas _selLayer;
     private readonly Image _image;
     private readonly Stack<IEditAction> _undo = new();
     private readonly Stack<IEditAction> _redo = new();
@@ -27,10 +30,21 @@ public sealed class Annotator
     private Int32Rect _crop;
     private int _numberCounter = 1;
 
+    // 그리기 드래그
     private Point _start;
     private Shape? _live;
     private Rectangle? _marquee;
-    private bool _dragging;
+
+    // 선택·이동·크기 조절
+    private enum DragMode { None, Draw, Move, Handle }
+    private DragMode _mode = DragMode.None;
+    private UIElement? _selected;
+    private readonly List<Rectangle> _handles = new();
+    private Rectangle? _outline;
+    private int _handleIndex;
+    private ElemState? _dragBefore;
+
+    private const double HandleSize = 10;
 
     public Tool Tool { get; set; } = Tool.Rect;
     public Color Color { get; set; } = (Color)ColorConverter.ConvertFromString("#FF3B30");
@@ -41,23 +55,32 @@ public sealed class Annotator
     public bool CanRedo => _redo.Count > 0;
     public int ImageWidth => _source?.PixelWidth ?? 0;
     public int ImageHeight => _source?.PixelHeight ?? 0;
+    public bool HasSelection => _selected is not null;
 
     public event Action? Changed;
 
-    public Annotator(Canvas board, Grid viewport, Image image)
+    public Annotator(Canvas board, Grid viewport, Canvas selLayer, Image image)
     {
         _board = board;
         _viewport = viewport;
+        _selLayer = selLayer;
         _image = image;
         _board.Background = Brushes.Transparent;
-        _board.MouseLeftButtonDown += OnDown;
+        _selLayer.Background = null; // 자식(핸들)만 히트테스트
+
+        _board.PreviewMouseLeftButtonDown += OnDown;
         _board.MouseMove += OnMove;
         _board.MouseLeftButtonUp += OnUp;
-        _board.LostMouseCapture += (_, _) => { if (_dragging) FinishDrag(null); };
+        _board.LostMouseCapture += (_, _) => { if (_mode != DragMode.None) EndDrag(null); };
+
+        _selLayer.MouseMove += OnMove;
+        _selLayer.MouseLeftButtonUp += OnUp;
+        _selLayer.LostMouseCapture += (_, _) => { if (_mode != DragMode.None) EndDrag(null); };
     }
 
     public void Load(BitmapSource source)
     {
+        ClearSelection();
         _source = source;
         _image.Source = source;
         _image.Width = source.PixelWidth;
@@ -82,12 +105,18 @@ public sealed class Annotator
         _crop = c;
         _viewport.Width = c.Width;
         _viewport.Height = c.Height;
-        _board.RenderTransform = new TranslateTransform(-c.X, -c.Y);
+        _selLayer.Width = c.Width;
+        _selLayer.Height = c.Height;
+        var t = new TranslateTransform(-c.X, -c.Y);
+        _board.RenderTransform = t;
+        _selLayer.RenderTransform = t;
+        UpdateSelectionVisuals();
     }
 
     public void Undo()
     {
         if (_undo.Count == 0) return;
+        ClearSelection();
         var a = _undo.Pop();
         a.Undo();
         _redo.Push(a);
@@ -97,6 +126,7 @@ public sealed class Annotator
     public void Redo()
     {
         if (_redo.Count == 0) return;
+        ClearSelection();
         var a = _redo.Pop();
         a.Redo();
         _undo.Push(a);
@@ -110,7 +140,7 @@ public sealed class Annotator
         Changed?.Invoke();
     }
 
-    /// <summary>현재 크롭 범위를 1:1 픽셀로 렌더링한다.</summary>
+    /// <summary>현재 크롭 범위를 1:1 픽셀로 렌더링한다. 선택 표시는 SelLayer에 있어 포함되지 않는다.</summary>
     public BitmapSource Render()
     {
         CommitTextEditing();
@@ -146,16 +176,189 @@ public sealed class Annotator
 
     private Brush Brush => new SolidColorBrush(Color);
 
+    // ─── 선택 ─────────────────────────────────────────────────
+
+    public void Select(UIElement? el)
+    {
+        if (ReferenceEquals(_selected, el)) { UpdateSelectionVisuals(); return; }
+        _selected = el;
+        UpdateSelectionVisuals();
+        Changed?.Invoke();
+    }
+
+    public void ClearSelection() => Select(null);
+
+    /// <summary>선택된 요소를 지운다(되돌리기 가능, z순서 보존).</summary>
+    public void DeleteSelected()
+    {
+        if (_selected is null) return;
+        var el = _selected;
+        int index = _board.Children.IndexOf(el);
+        if (index < 0) return;
+        ClearSelection();
+        _board.Children.RemoveAt(index);
+        Push(new DeleteAction(_board, el, index));
+    }
+
+    /// <summary>선택 요소를 dx,dy만큼 옮긴다(방향키).</summary>
+    public void NudgeSelected(double dx, double dy)
+    {
+        if (_selected is null) return;
+        var before = GetState(_selected);
+        var after = before.Shifted(dx, dy);
+        SetState(_selected, after);
+        UpdateSelectionVisuals();
+        Push(new StateAction(this, _selected, before, after));
+    }
+
+    /// <summary>현재 색·굵기를 선택 요소에 적용한다.</summary>
+    public void ApplyStyleToSelected()
+    {
+        if (_selected is null) return;
+        var el = _selected;
+        var before = CaptureStyle(el);
+        ApplyStyle(el, Color, Thickness);
+        var after = CaptureStyle(el);
+        if (before.SequenceEqual(after)) return;
+        Push(new DelegateAction(() => RestoreStyle(el, before), () => RestoreStyle(el, after)));
+        UpdateSelectionVisuals();
+    }
+
+    private static bool IsAnnotation(UIElement el) => el is Rectangle or Line or Path or TextBox or Grid or Image;
+
+    private UIElement? HitAt(Point p)
+    {
+        for (int i = _board.Children.Count - 1; i >= 0; i--)
+        {
+            var el = _board.Children[i];
+            if (ReferenceEquals(el, _image) || ReferenceEquals(el, _live) || ReferenceEquals(el, _marquee)) continue;
+            if (!IsAnnotation(el)) continue;
+            var st = GetState(el);
+            if (st.IsLine)
+            {
+                double thick = (el as Shape)?.StrokeThickness ?? 4;
+                if (DistanceToSegment(p, st.P1, st.P2) <= thick / 2 + 5) return el;
+            }
+            else
+            {
+                var r = st.Box;
+                r.Inflate(4, 4);
+                if (r.Contains(p)) return el;
+            }
+        }
+        return null;
+    }
+
+    private void UpdateSelectionVisuals()
+    {
+        foreach (var h in _handles) _selLayer.Children.Remove(h);
+        _handles.Clear();
+        if (_outline is not null) { _selLayer.Children.Remove(_outline); _outline = null; }
+        if (_selected is null || !_board.Children.Contains(_selected)) { _selected = null; return; }
+
+        var st = GetState(_selected);
+        var points = new List<(Point P, Cursor C)>();
+        if (st.IsLine)
+        {
+            points.Add((st.P1, Cursors.Cross));
+            points.Add((st.P2, Cursors.Cross));
+        }
+        else
+        {
+            var r = st.Box;
+            _outline = new Rectangle
+            {
+                Stroke = new SolidColorBrush(Color.FromArgb(230, 45, 125, 255)),
+                StrokeThickness = 1.5,
+                StrokeDashArray = new DoubleCollection { 4, 3 },
+                IsHitTestVisible = false,
+                Width = Math.Max(1, r.Width + 6),
+                Height = Math.Max(1, r.Height + 6),
+            };
+            Canvas.SetLeft(_outline, r.X - 3);
+            Canvas.SetTop(_outline, r.Y - 3);
+            _selLayer.Children.Add(_outline);
+            if (st.Resizable)
+            {
+                points.Add((new Point(r.Left, r.Top), Cursors.SizeNWSE));
+                points.Add((new Point(r.Left + r.Width / 2, r.Top), Cursors.SizeNS));
+                points.Add((new Point(r.Right, r.Top), Cursors.SizeNESW));
+                points.Add((new Point(r.Right, r.Top + r.Height / 2), Cursors.SizeWE));
+                points.Add((new Point(r.Right, r.Bottom), Cursors.SizeNWSE));
+                points.Add((new Point(r.Left + r.Width / 2, r.Bottom), Cursors.SizeNS));
+                points.Add((new Point(r.Left, r.Bottom), Cursors.SizeNESW));
+                points.Add((new Point(r.Left, r.Top + r.Height / 2), Cursors.SizeWE));
+            }
+        }
+        for (int i = 0; i < points.Count; i++)
+        {
+            var h = new Rectangle
+            {
+                Width = HandleSize, Height = HandleSize,
+                Fill = Brushes.White,
+                Stroke = new SolidColorBrush(Color.FromRgb(45, 125, 255)),
+                StrokeThickness = 1.5,
+                Cursor = points[i].C,
+                Tag = i,
+            };
+            Canvas.SetLeft(h, points[i].P.X - HandleSize / 2);
+            Canvas.SetTop(h, points[i].P.Y - HandleSize / 2);
+            h.MouseLeftButtonDown += OnHandleDown;
+            _selLayer.Children.Add(h);
+            _handles.Add(h);
+        }
+    }
+
+    private void OnHandleDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_selected is null || sender is not Rectangle h) return;
+        CommitTextEditing();
+        _mode = DragMode.Handle;
+        _handleIndex = (int)h.Tag;
+        _dragBefore = GetState(_selected);
+        _start = e.GetPosition(_board);
+        _selLayer.CaptureMouse();
+        e.Handled = true;
+    }
+
     // ─── 마우스 ────────────────────────────────────────────────
 
     private void OnDown(object sender, MouseButtonEventArgs e)
     {
-        if (_source is null) return;
-        if (e.OriginalSource is TextBox) return; // 기존 텍스트 편집
-        CommitTextEditing();
-
+        if (_source is null || _mode != DragMode.None) return;
         var p = Clamp(e.GetPosition(_board));
         _start = p;
+
+        if (Tool == Tool.Select)
+        {
+            var hit = HitAt(p);
+            if (hit is null)
+            {
+                CommitTextEditing();
+                ClearSelection();
+                e.Handled = true;
+                return;
+            }
+            if (hit is TextBox tb && e.ClickCount == 2)
+            {
+                // 더블클릭: 텍스트 편집으로 들어간다
+                Select(tb);
+                tb.Focus();
+                Keyboard.Focus(tb);
+                return;
+            }
+            CommitTextEditing();
+            Select(hit);
+            _mode = DragMode.Move;
+            _dragBefore = GetState(hit);
+            _board.CaptureMouse();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.OriginalSource is TextBox) return; // 기존 텍스트 편집
+        CommitTextEditing();
+        ClearSelection();
 
         switch (Tool)
         {
@@ -174,7 +377,7 @@ public sealed class Annotator
                 _live = new Line { Stroke = Brush, StrokeThickness = Thickness, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
                 break;
             case Tool.Arrow:
-                _live = new Path { Stroke = Brush, Fill = Brush, StrokeThickness = Thickness, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+                _live = new Path { Stroke = Brush, Fill = Brush, StrokeThickness = Thickness, StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Tag = new ArrowInfo(p, p) };
                 break;
             case Tool.Mosaic:
             case Tool.Crop:
@@ -190,30 +393,51 @@ public sealed class Annotator
 
         if (_live is not null) _board.Children.Add(_live);
         if (_marquee is not null) _board.Children.Add(_marquee);
-        _dragging = true;
+        _mode = DragMode.Draw;
         _board.CaptureMouse();
         e.Handled = true;
     }
 
     private void OnMove(object sender, MouseEventArgs e)
     {
-        if (!_dragging) return;
+        if (_mode == DragMode.None) return;
         var p = Clamp(e.GetPosition(_board));
         UpdateDrag(p);
     }
 
     private void OnUp(object sender, MouseButtonEventArgs e)
     {
-        if (!_dragging) return;
+        if (_mode == DragMode.None) return;
         var p = Clamp(e.GetPosition(_board));
-        UpdateDrag(p); // 이동 이벤트가 빠졌어도 마지막 좌표로 도형을 맞춘다
-        _dragging = false; // ReleaseMouseCapture가 LostMouseCapture를 동기 호출하므로 그 전에 끈다
+        UpdateDrag(p); // 이동 이벤트가 빠졌어도 마지막 좌표로 맞춘다
+        var mode = _mode;
+        _mode = DragMode.None; // ReleaseMouseCapture가 LostMouseCapture를 동기 호출하므로 그 전에 끈다
         _board.ReleaseMouseCapture();
-        FinishDrag(p);
+        _selLayer.ReleaseMouseCapture();
+        _mode = mode;
+        EndDrag(p);
         e.Handled = true;
     }
 
     private void UpdateDrag(Point p)
+    {
+        switch (_mode)
+        {
+            case DragMode.Draw:
+                UpdateDraw(p);
+                break;
+            case DragMode.Move when _selected is not null && _dragBefore is not null:
+                SetState(_selected, _dragBefore.Shifted(p.X - _start.X, p.Y - _start.Y));
+                UpdateSelectionVisuals();
+                break;
+            case DragMode.Handle when _selected is not null && _dragBefore is not null:
+                SetState(_selected, ResizeState(_dragBefore, _handleIndex, p));
+                UpdateSelectionVisuals();
+                break;
+        }
+    }
+
+    private void UpdateDraw(Point p)
     {
         var r = RectOf(_start, p);
         switch (_live)
@@ -226,7 +450,8 @@ public sealed class Annotator
                 line.X1 = _start.X; line.Y1 = _start.Y; line.X2 = p.X; line.Y2 = p.Y;
                 break;
             case Path path:
-                path.Data = ArrowGeometry(_start, p, Thickness);
+                path.Tag = new ArrowInfo(_start, p);
+                path.Data = ArrowGeometry(_start, p, path.StrokeThickness);
                 break;
         }
         if (_marquee is not null)
@@ -236,12 +461,24 @@ public sealed class Annotator
         }
     }
 
-    private void FinishDrag(Point? end)
+    private void EndDrag(Point? end)
     {
-        _dragging = false;
+        var mode = _mode;
+        _mode = DragMode.None;
         var p = end ?? _start;
-        var r = RectOf(_start, p);
 
+        if (mode is DragMode.Move or DragMode.Handle)
+        {
+            if (_selected is not null && _dragBefore is not null)
+            {
+                var after = GetState(_selected);
+                if (!after.Equals(_dragBefore)) Push(new StateAction(this, _selected, _dragBefore, after));
+            }
+            _dragBefore = null;
+            return;
+        }
+
+        var r = RectOf(_start, p);
         if (_live is not null)
         {
             var el = _live;
@@ -268,6 +505,131 @@ public sealed class Annotator
             {
                 AddMosaic(ir);
             }
+        }
+    }
+
+    // ─── 요소 상태(이동·크기) ───────────────────────────────────
+
+    private sealed record ArrowInfo(Point A, Point B);
+
+    private sealed class ElemState : IEquatable<ElemState>
+    {
+        public Rect Box;
+        public Point P1, P2;
+        public bool IsLine;
+        public bool Resizable;
+        public ElemState Shifted(double dx, double dy) => new()
+        {
+            Box = new Rect(Box.X + dx, Box.Y + dy, Box.Width, Box.Height),
+            P1 = new Point(P1.X + dx, P1.Y + dy), P2 = new Point(P2.X + dx, P2.Y + dy),
+            IsLine = IsLine, Resizable = Resizable,
+        };
+        public bool Equals(ElemState? o) => o is not null && Box == o.Box && P1 == o.P1 && P2 == o.P2;
+        public override bool Equals(object? obj) => Equals(obj as ElemState);
+        public override int GetHashCode() => HashCode.Combine(Box, P1, P2);
+    }
+
+    private static Size SizeOf(FrameworkElement fe) => new(
+        double.IsNaN(fe.Width) ? fe.ActualWidth : fe.Width,
+        double.IsNaN(fe.Height) ? fe.ActualHeight : fe.Height);
+
+    private ElemState GetState(UIElement el)
+    {
+        switch (el)
+        {
+            case Line l:
+                return new ElemState { IsLine = true, P1 = new Point(l.X1, l.Y1), P2 = new Point(l.X2, l.Y2) };
+            case Path pth when pth.Tag is ArrowInfo a:
+                return new ElemState { IsLine = true, P1 = a.A, P2 = a.B };
+            case FrameworkElement fe:
+                var s = SizeOf(fe);
+                return new ElemState
+                {
+                    Box = new Rect(Canvas.GetLeft(fe), Canvas.GetTop(fe), s.Width, s.Height),
+                    Resizable = fe is Rectangle or Image,
+                };
+            default:
+                return new ElemState();
+        }
+    }
+
+    private void SetState(UIElement el, ElemState s)
+    {
+        switch (el)
+        {
+            case Line l:
+                l.X1 = s.P1.X; l.Y1 = s.P1.Y; l.X2 = s.P2.X; l.Y2 = s.P2.Y;
+                break;
+            case Path pth:
+                pth.Tag = new ArrowInfo(s.P1, s.P2);
+                pth.Data = ArrowGeometry(s.P1, s.P2, pth.StrokeThickness);
+                break;
+            case Image img when img.Tag is int cell && _source is not null:
+                Canvas.SetLeft(img, s.Box.X); Canvas.SetTop(img, s.Box.Y);
+                img.Width = s.Box.Width; img.Height = s.Box.Height;
+                var ir = Monitors0.Clamp(ToInt(s.Box), new Int32Rect(0, 0, _source.PixelWidth, _source.PixelHeight));
+                if (ir.Width >= 1 && ir.Height >= 1) img.Source = Mosaic(_source, ir, cell);
+                break;
+            case FrameworkElement fe:
+                Canvas.SetLeft(fe, s.Box.X); Canvas.SetTop(fe, s.Box.Y);
+                if (s.Resizable) { fe.Width = s.Box.Width; fe.Height = s.Box.Height; }
+                break;
+        }
+    }
+
+    private static ElemState ResizeState(ElemState before, int handle, Point p)
+    {
+        if (before.IsLine)
+        {
+            return new ElemState { IsLine = true, P1 = handle == 0 ? p : before.P1, P2 = handle == 1 ? p : before.P2 };
+        }
+        double l = before.Box.Left, t = before.Box.Top, r = before.Box.Right, b = before.Box.Bottom;
+        switch (handle)
+        {
+            case 0: l = p.X; t = p.Y; break;
+            case 1: t = p.Y; break;
+            case 2: r = p.X; t = p.Y; break;
+            case 3: r = p.X; break;
+            case 4: r = p.X; b = p.Y; break;
+            case 5: b = p.Y; break;
+            case 6: l = p.X; b = p.Y; break;
+            case 7: l = p.X; break;
+        }
+        double nl = Math.Min(l, r), nr = Math.Max(l, r), nt = Math.Min(t, b), nb = Math.Max(t, b);
+        return new ElemState { Box = new Rect(nl, nt, Math.Max(4, nr - nl), Math.Max(4, nb - nt)), Resizable = true };
+    }
+
+    // ─── 스타일(색·굵기) ──────────────────────────────────────
+
+    private static object?[] CaptureStyle(UIElement el) => el switch
+    {
+        Path p => new object?[] { p.Stroke, p.Fill, p.StrokeThickness },
+        Shape s => new object?[] { s.Stroke, s.StrokeThickness },
+        TextBox tb => new object?[] { tb.Foreground, tb.FontSize },
+        Grid g => new object?[] { g.Children.OfType<Ellipse>().FirstOrDefault()?.Fill },
+        _ => Array.Empty<object?>(),
+    };
+
+    private static void RestoreStyle(UIElement el, object?[] st)
+    {
+        switch (el)
+        {
+            case Path p: p.Stroke = (Brush?)st[0]; p.Fill = (Brush?)st[1]; p.StrokeThickness = (double)st[2]!; if (p.Tag is ArrowInfo a) p.Data = ArrowGeometry(a.A, a.B, p.StrokeThickness); break;
+            case Shape s: s.Stroke = (Brush?)st[0]; s.StrokeThickness = (double)st[1]!; break;
+            case TextBox tb: tb.Foreground = (Brush?)st[0]; tb.CaretBrush = (Brush?)st[0]; tb.FontSize = (double)st[1]!; break;
+            case Grid g: var e = g.Children.OfType<Ellipse>().FirstOrDefault(); if (e is not null) e.Fill = (Brush?)st[0]; break;
+        }
+    }
+
+    private static void ApplyStyle(UIElement el, Color color, double thickness)
+    {
+        var brush = new SolidColorBrush(color);
+        switch (el)
+        {
+            case Path p: p.Stroke = brush; p.Fill = brush; p.StrokeThickness = thickness; if (p.Tag is ArrowInfo a) p.Data = ArrowGeometry(a.A, a.B, thickness); break;
+            case Shape s: s.Stroke = brush; s.StrokeThickness = thickness; break;
+            case TextBox tb: tb.Foreground = brush; tb.CaretBrush = brush; tb.FontSize = 12 + thickness * 3; break;
+            case Grid g: var e = g.Children.OfType<Ellipse>().FirstOrDefault(); if (e is not null) e.Fill = brush; break;
         }
     }
 
@@ -298,6 +660,7 @@ public sealed class Annotator
             tb.BorderThickness = new Thickness(0);
             if (string.IsNullOrWhiteSpace(tb.Text))
             {
+                if (ReferenceEquals(_selected, tb)) ClearSelection();
                 _board.Children.Remove(tb);
                 RemoveActionFor(tb);
             }
@@ -326,7 +689,7 @@ public sealed class Annotator
     private void AddNumber(Point p)
     {
         double d = 24 + Thickness * 2;
-        var g = new Grid { Width = d, Height = d };
+        var g = new Grid { Width = d, Height = d, Cursor = Cursors.Arrow };
         g.Children.Add(new Ellipse { Fill = Brush, Stroke = Brushes.White, StrokeThickness = 1.5 });
         g.Children.Add(new TextBlock
         {
@@ -355,6 +718,7 @@ public sealed class Annotator
             Width = r.Width,
             Height = r.Height,
             Stretch = Stretch.Fill,
+            Tag = cell,
         };
         RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.NearestNeighbor);
         Canvas.SetLeft(img, r.X);
@@ -437,6 +801,28 @@ public sealed class Annotator
 
     private static Int32Rect ToInt(Rect r) => new((int)Math.Round(r.X), (int)Math.Round(r.Y), (int)Math.Round(r.Width), (int)Math.Round(r.Height));
 
+    private static double DistanceToSegment(Point p, Point a, Point b)
+    {
+        var ab = b - a;
+        double len2 = ab.LengthSquared;
+        if (len2 < 0.0001) return (p - a).Length;
+        double t = Math.Clamp(((p - a) * ab) / len2, 0, 1);
+        var proj = a + ab * t;
+        return (p - proj).Length;
+    }
+
+    /// <summary>Native.Monitors.Clamp와 같은 계산. Editor가 Native를 참조하지 않게 여기 둔다.</summary>
+    private static class Monitors0
+    {
+        public static Int32Rect Clamp(Int32Rect r, Int32Rect bounds)
+        {
+            int x1 = Math.Max(r.X, bounds.X), y1 = Math.Max(r.Y, bounds.Y);
+            int x2 = Math.Min(r.X + r.Width, bounds.X + bounds.Width), y2 = Math.Min(r.Y + r.Height, bounds.Y + bounds.Height);
+            if (x2 <= x1 || y2 <= y1) return Int32Rect.Empty;
+            return new Int32Rect(x1, y1, x2 - x1, y2 - y1);
+        }
+    }
+
     // ─── 되돌리기 ─────────────────────────────────────────────
 
     private interface IEditAction
@@ -460,6 +846,34 @@ public sealed class Annotator
         public NumberAction(Annotator a, Canvas board, UIElement el) : base(board, el) => _a = a;
         public override void Undo() { base.Undo(); _a._numberCounter = Math.Max(1, _a._numberCounter - 1); }
         public override void Redo() { base.Redo(); _a._numberCounter++; }
+    }
+
+    private sealed class DeleteAction : IEditAction
+    {
+        private readonly Canvas _board;
+        private readonly UIElement _el;
+        private readonly int _index;
+        public DeleteAction(Canvas board, UIElement el, int index) { _board = board; _el = el; _index = index; }
+        public void Undo() { if (!_board.Children.Contains(_el)) _board.Children.Insert(Math.Min(_index, _board.Children.Count), _el); }
+        public void Redo() => _board.Children.Remove(_el);
+    }
+
+    private sealed class StateAction : IEditAction
+    {
+        private readonly Annotator _a;
+        private readonly UIElement _el;
+        private readonly ElemState _before, _after;
+        public StateAction(Annotator a, UIElement el, ElemState before, ElemState after) { _a = a; _el = el; _before = before; _after = after; }
+        public void Undo() => _a.SetState(_el, _before);
+        public void Redo() => _a.SetState(_el, _after);
+    }
+
+    private sealed class DelegateAction : IEditAction
+    {
+        private readonly Action _undo, _redo;
+        public DelegateAction(Action undo, Action redo) { _undo = undo; _redo = redo; }
+        public void Undo() => _undo();
+        public void Redo() => _redo();
     }
 
     private sealed class CropAction : IEditAction

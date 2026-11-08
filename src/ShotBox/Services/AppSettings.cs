@@ -74,6 +74,22 @@ public sealed class AppSettings
 public static class ErrorLog
 {
     public static string Path => System.IO.Path.Combine(AppSettings.LocalDir, "error.log");
+    public static string TracePath => System.IO.Path.Combine(AppSettings.LocalDir, "trace.log");
+
+    /// <summary>단축키 도착·캡처 진입 같은 흐름 기록. 1MB 넘으면 비운다.</summary>
+    public static void Trace(string message)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppSettings.LocalDir);
+            var fi = new FileInfo(TracePath);
+            if (fi.Exists && fi.Length > 1_000_000) fi.Delete();
+            File.AppendAllText(TracePath, $"[{DateTime.Now:HH:mm:ss.fff}] {message}" + Environment.NewLine);
+        }
+        catch
+        {
+        }
+    }
 
     public static void Write(string where, Exception ex)
     {
