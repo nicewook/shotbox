@@ -6,6 +6,8 @@ using System; using System.Text; using System.Runtime.InteropServices;
 public static class Win {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
@@ -45,7 +47,17 @@ function Keys($k) { Guard; [System.Windows.Forms.SendKeys]::SendWait($k); Start-
 $proc = Get-Process shotbox -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 if (-not $proc) { $log += "ABORT: shotbox editor window not found"; $log | Set-Content "$Out.txt" -Encoding utf8; exit 2 }
 $h = [IntPtr]$proc.MainWindowHandle
+# 포그라운드 잠금 해제 트릭: Alt 키를 한 번 눌렀다 떼면 SetForegroundWindow가 허용된다. 안 되면 제목줄 클릭.
+[Win]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [Win]::keybd_event(0x12,0,2,[UIntPtr]::Zero)
 [void][Win]::SetForegroundWindow($h); Start-Sleep -Milliseconds 500
+if (-not (Fg).StartsWith('shotbox')) {
+  # 다른 큰 창(클로드 앱 등) 뒤에 가려 있으면 제목줄 클릭이 그 창으로 간다. 잠시 최상위로 올린 뒤 클릭하고 되돌린다.
+  [void][Win]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 0x0043); Start-Sleep -Milliseconds 300
+  $r0 = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$r0)
+  AbsMove ($r0.L + 300) ($r0.T + 16); Start-Sleep -Milliseconds 150
+  [Win]::mouse_event([Win]::DOWN,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win]::mouse_event([Win]::UP,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 500
+  [void][Win]::SetWindowPos($h, [IntPtr](-2), 0, 0, 0, 0, 0x0043)
+}
 $r = New-Object Win+RECT; [void][Win]::GetWindowRect($h, [ref]$r)
 $log += "editor window: '$([Win]::Title($h))' rect L$($r.L) T$($r.T) R$($r.R) B$($r.B)"
 Guard
@@ -61,11 +73,12 @@ Keys 'r'; Drag $rx1 $ry1 $rx2 $ry2
 Keys 'a'; Drag ($x0 + $w*0.6) ($y0 + $hh*0.2) ($x0 + $w*0.95) ($y0 + $hh*0.5)
 Keys 'n'; Click ($x0 + $w*0.3) ($y0 + $hh*0.2)
 Shot 'drawn'
-# 2) 선택 도구로 사각형 테두리를 클릭 → 선택 표시
-Keys 's'; Click $rx1 (($ry1 + $ry2) / 2)
+# 2) 선택 도구로 사각형 윗변(핸들이 없는 지점: 왼쪽 위와 위 가운데 핸들 사이)을 클릭 → 선택 표시
+$gx = $rx1 + ($rx2 - $rx1) * 0.25; $gy = $ry1
+Keys 's'; Click $gx $gy
 Start-Sleep -Milliseconds 300; Shot 'selected'
-# 3) 선택한 사각형을 드래그로 +150,+40 이동
-Drag $rx1 (($ry1 + $ry2) / 2) ($rx1 + 150) (($ry1 + $ry2) / 2 + 40)
+# 3) 같은 지점을 잡고 드래그로 +150,+40 이동
+Drag $gx $gy ($gx + 150) ($gy + 40)
 Start-Sleep -Milliseconds 300; Shot 'moved'
 # 4) 오른쪽 아래 핸들을 잡아 크기 키우기 (이동 후 사각형의 우하단 = rx2+150, ry2+40)
 Drag ($rx2 + 150) ($ry2 + 40) ($rx2 + 230) ($ry2 + 90)

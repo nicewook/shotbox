@@ -147,6 +147,12 @@ public partial class OverlayWindow : Window
             UpdateHover(cur);
             return;
         }
+        // 마지막 이동 이벤트가 합쳐져 빠졌을 수 있으므로 뗀 지점으로 선택을 한 번 더 맞춘다
+        {
+            int x1 = Math.Min(_start.X, cur.X), y1 = Math.Min(_start.Y, cur.Y);
+            int x2 = Math.Max(_start.X, cur.X), y2 = Math.Max(_start.Y, cur.Y);
+            _selection = Monitors.Clamp(new Int32Rect(x1, y1, x2 - x1, y2 - y1), _mon.Bounds);
+        }
         if (_selection.Width >= 2 && _selection.Height >= 2)
         {
             _service.CompleteRegion(_selection);
