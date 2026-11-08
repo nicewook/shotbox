@@ -8,12 +8,12 @@
     <!-- 안 E / E-1 배치(2026-11-08 사용자 결정): 제목줄과 툴바를 한 덩어리로. 첫째 줄 앱 이름·해상도·배율 + 오른쪽 Windows식 창 조절,
          둘째 줄 도구 세그먼트 + 오른쪽 색·굵기 + 복사·저장·설정. 아래 최근 캡처 줄은 항상 보이고 그 오른쪽이 안내문(상태줄 겸). -->
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" UseAeroCaptionButtons="False" CornerRadius="0"/>
+        <shell:WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" UseAeroCaptionButtons="False" CornerRadius="0"/>
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <SolidColorBrush x:Key="Fg" Color="#FFF0F0F2"/>
         <SolidColorBrush x:Key="FgDim" Color="#FF9A9A9E"/>
-        <SolidColorBrush x:Key="KeyFg" Color="#FFC9C9CC"/>
+        <SolidColorBrush x:Key="KeyFg" Color="#FFD6D6DA"/>
         <SolidColorBrush x:Key="SegBg" Color="#59000000"/>
 
         <!-- 도구 토글: 44×34, 아이콘은 좌상단으로 밀고 단축키 글자는 우하단(겹치지 않게, 2026-11-08 결정) -->
@@ -28,7 +28,7 @@
                         <Border x:Name="Bg" CornerRadius="7" Background="Transparent">
                             <Grid>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,8,6"/>
-                                <TextBlock Text="{TemplateBinding Tag}" FontSize="10.5" Foreground="{StaticResource KeyFg}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,5,2"/>
+                                <TextBlock Text="{TemplateBinding Tag}" FontSize="11" Foreground="{StaticResource KeyFg}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,5,2"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -198,7 +198,7 @@
                 </Grid>
 
                 <!-- 둘째 줄: 도구 세그먼트 ─ (여백) ─ 색·굵기 세그먼트 + 복사·저장·설정 -->
-                <Grid Grid.Row="1" Margin="14,0,14,6">
+                <Grid Grid.Row="1" Margin="14,0,14,6" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Border Background="{StaticResource SegBg}" CornerRadius="9" Padding="2" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <StackPanel x:Name="ToolRow" Orientation="Horizontal"/>
                     </Border>
@@ -227,6 +227,7 @@
                         <!-- 이미지 카드 그림자. 내용이 없는 Border라 효과 비트맵이 캐시되어 가볍다. -->
                         <Border Background="#FF58595C">
                             <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="10" Direction="270" Opacity="0.45"/></Border.Effect>
+                            <Border.CacheMode><BitmapCache/></Border.CacheMode>
                         </Border>
                         <Grid x:Name="Viewport" ClipToBounds="True" Background="#FF58595C" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <Canvas x:Name="Board" HorizontalAlignment="Left" VerticalAlignment="Top">
@@ -245,7 +246,7 @@
                     Background="#F2262729" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="9" Padding="14,8">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="편집 내용이 있습니다. 버리고 다른 캡처를 열까요?" VerticalAlignment="Center" FontSize="12.5"/>
-                    <Button x:Name="BtnConfirmOpen" Style="{StaticResource Pill}" Content="버리고 열기" Margin="12,0,0,0"/>
+                    <Button x:Name="BtnConfirmOpen" Style="{StaticResource Pill}" Content="버리고 열기 (Enter)" Margin="12,0,0,0"/>
                     <Button x:Name="BtnConfirmCancel" Style="{StaticResource Pill}" Content="취소 (Esc)"/>
                 </StackPanel>
             </Border>
@@ -272,7 +273,7 @@
                 </ScrollViewer>
                 <Button x:Name="BtnStripRight" Grid.Column="2" Style="{StaticResource Arrow}" ToolTip="다음 캡처 보기"/>
                 <TextBlock x:Name="StatusText" Grid.Column="4" Foreground="{StaticResource FgDim}" FontSize="11.5" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
-                <ContentControl x:Name="HelpIcon" Grid.Column="5" VerticalAlignment="Center" ToolTipService.InitialShowDelay="200"/>
+                <Border x:Name="HelpIcon" Grid.Column="5" Background="Transparent" Padding="6" VerticalAlignment="Center" ToolTipService.InitialShowDelay="200" ToolTipService.ShowDuration="60000"/>
             </Grid>
         </Border>
     </Grid>

@@ -39,9 +39,19 @@ internal static class Icons
 
     private static Prim P(string d, double? stroke = null) => new(Geometry.Parse(d), Stroke: stroke);
 
+    private static readonly Brush DefaultBrush = Frozen(new SolidColorBrush(Color.FromRgb(240, 240, 242)));
+    private static Brush Frozen(Brush b) { b.Freeze(); return b; }
+
+    static Icons()
+    {
+        foreach (var prims in Defs.Values)
+            foreach (var prim in prims)
+                if (prim.Geo.CanFreeze) prim.Geo.Freeze();
+    }
+
     public static FrameworkElement Make(string name, double size = 20, double strokeThickness = 1.5, Brush? brush = null)
     {
-        brush ??= new SolidColorBrush(Color.FromRgb(240, 240, 242));
+        brush ??= DefaultBrush;
         var canvas = new Canvas { Width = 20, Height = 20 };
         foreach (var prim in Defs[name])
         {

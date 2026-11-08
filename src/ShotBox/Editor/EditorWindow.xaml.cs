@@ -21,6 +21,7 @@ public partial class EditorWindow : Window
         "#FF3B30", "#FF9500", "#FFD60A", "#34C759", "#0A84FF", "#AF52DE", "#FFFFFF", "#111111",
     };
     private static readonly double[] ThicknessSteps = { 2, 4, 6 };
+    private static readonly string[] ThicknessLabels = { "가늘게", "보통", "굵게" };
 
     /// <summary>경로별 섬네일 캐시. 캡처마다 50장을 다시 디코딩하지 않게 한다(코드검수 M4).</summary>
     private static readonly Dictionary<string, BitmapSource> ThumbCache = new(StringComparer.OrdinalIgnoreCase);
@@ -202,7 +203,6 @@ public partial class EditorWindow : Window
 
     private void BuildThickness()
     {
-        var labels = new[] { "가늘게", "보통", "굵게" };
         for (int i = 0; i < ThicknessSteps.Length; i++)
         {
             double v = ThicknessSteps[i];
@@ -211,7 +211,7 @@ public partial class EditorWindow : Window
                 Style = (Style)FindResource("ThickSeg"),
                 Content = new Rectangle { Width = 14, Height = v, RadiusX = 1.5, RadiusY = 1.5, Fill = new SolidColorBrush(Color.FromRgb(238, 238, 238)) },
                 Tag = v,
-                ToolTip = $"{labels[i]} (굵기 {v}) · 마우스 휠로 변경",
+                ToolTip = $"{ThicknessLabels[i]} (굵기 {v}) · 마우스 휠로 변경",
                 Margin = new Thickness(1, 0, 1, 0),
             };
             b.Click += (_, _) => SetThickness(v);
@@ -255,9 +255,7 @@ public partial class EditorWindow : Window
             ThumbScroller.ScrollToHorizontalOffset(ThumbScroller.HorizontalOffset - Math.Sign(e.Delta) * 100);
             e.Handled = true;
         };
-        var help = Icons.Make("help", 14, 1.5, (Brush)FindResource("FgDim"));
-        help.IsHitTestVisible = true;
-        HelpIcon.Content = help;
+        HelpIcon.Child = Icons.Make("help", 14, 1.5, (Brush)FindResource("FgDim"));
         HelpIcon.ToolTip = new TextBlock { Text = ShortcutHelp, FontSize = 12, LineHeight = 20 };
         BtnConfirmOpen.Click += (_, _) => { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); };
         BtnConfirmCancel.Click += (_, _) => HideConfirm();
@@ -295,6 +293,13 @@ public partial class EditorWindow : Window
             e.Handled = true;
             return;
         }
+        if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && _userZoom is not null)
+        {
+            // 확대 모드에서 Shift+휠: 가로 스크롤
+            Scroller.ScrollToHorizontalOffset(Scroller.HorizontalOffset - Math.Sign(e.Delta) * 60);
+            e.Handled = true;
+            return;
+        }
         // 캔버스 위에서 휠: 굵기 단계 이동(Flameshot 방식)
         int i = Array.IndexOf(ThicknessSteps, _annotator.Thickness);
         if (i < 0) i = 1;
@@ -328,12 +333,14 @@ public partial class EditorWindow : Window
             menu.Items.Add(item);
         }
         menu.Items.Add(new Separator());
-        foreach (var (label, v) in new[] { ("가늘게", 2.0), ("보통", 4.0), ("굵게", 6.0) })
+        for (int i = 0; i < ThicknessSteps.Length; i++)
         {
-            var item = new MenuItem { Header = $"굵기 {label}", IsChecked = Math.Abs(v - _annotator.Thickness) < 0.01 };
+            double v = ThicknessSteps[i];
+            var item = new MenuItem { Header = $"굵기 {ThicknessLabels[i]}", IsChecked = Math.Abs(v - _annotator.Thickness) < 0.01 };
             item.Click += (_, _) => SetThickness(v);
             menu.Items.Add(item);
         }
+        menu.PlacementTarget = Stage;
         menu.IsOpen = true;
         e.Handled = true;
     }
@@ -367,10 +374,16 @@ public partial class EditorWindow : Window
 
     private void OnKey(object sender, KeyEventArgs e)
     {
+        // 한글 IME가 한글 모드면 R/L/A… 가 ImeProcessed로 들어온다. 실제 키로 바꿔 본다(코드검수 K1).
+        var key = e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+        bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+
         bool editingText = Keyboard.FocusedElement is TextBox tb && Board.Children.Contains(tb);
         if (editingText)
         {
-            if (e.Key == Key.Escape)
+            // Esc 또는 Ctrl+Enter로 입력 끝(Enter는 줄바꿈)
+            if (key == Key.Escape || (ctrl && key == Key.Enter))
             {
                 _annotator.CommitTextEditing();
                 Focus();
@@ -381,16 +394,14 @@ public partial class EditorWindow : Window
 
         if (ConfirmBand.Visibility == Visibility.Visible)
         {
-            if (e.Key == Key.Escape) { HideConfirm(); e.Handled = true; }
-            else if (e.Key == Key.Enter) { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); e.Handled = true; }
-            return;
+            if (key == Key.Escape) { HideConfirm(); e.Handled = true; return; }
+            if (key == Key.Enter) { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); e.Handled = true; return; }
+            if (!ctrl) return; // 띠가 떠 있는 동안 도구 키는 무시, Ctrl 조합(복사·되돌리기 등)은 통과
         }
 
-        bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
-        bool shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         if (ctrl)
         {
-            switch (e.Key)
+            switch (key)
             {
                 case Key.Z: _annotator.Undo(); e.Handled = true; return;
                 case Key.Y: _annotator.Redo(); e.Handled = true; return;
@@ -404,7 +415,7 @@ public partial class EditorWindow : Window
         }
 
         double step = shift ? 10 : 1;
-        switch (e.Key)
+        switch (key)
         {
             case Key.R: SetTool(Tool.Rect); break;
             case Key.L: SetTool(Tool.Line); break;
@@ -418,7 +429,7 @@ public partial class EditorWindow : Window
                 if (!_annotator.HasSelection) return;
                 _annotator.DeleteSelected();
                 break;
-            // 방향키: 선택이 있으면 이동, 없어도 삼킨다(스크롤 뷰어로 새지 않게)
+            // 방향키: 선택이 있으면 이동, 없어도 삼킨다(Window 기본 처리로 포커스가 버튼으로 옮겨가는 것 방지)
             case Key.Left: if (_annotator.HasSelection) _annotator.NudgeSelected(-step, 0); break;
             case Key.Right: if (_annotator.HasSelection) _annotator.NudgeSelected(step, 0); break;
             case Key.Up: if (_annotator.HasSelection) _annotator.NudgeSelected(0, -step); break;
@@ -499,7 +510,8 @@ public partial class EditorWindow : Window
             }
             catch (Exception ex) { ErrorLog.Write("thumb", ex); }
         }
-        MarkCurrentThumb();
+        Dispatcher.BeginInvoke(MarkCurrentThumb, System.Windows.Threading.DispatcherPriority.Loaded); // 새 셀이 레이아웃된 뒤 BringIntoView
+        if (_pendingPath is not null && !paths.Contains(_pendingPath, StringComparer.OrdinalIgnoreCase)) HideConfirm();
     }
 
     private FrameworkElement MakeThumbCell(ThumbItem item)
@@ -511,13 +523,16 @@ public partial class EditorWindow : Window
             Background = new SolidColorBrush(Color.FromRgb(22, 22, 22)),
             BorderThickness = new Thickness(2),
             BorderBrush = Brushes.Transparent,
-            ClipToBounds = true,
             Cursor = Cursors.Hand,
             ToolTip = item.Name,
             Tag = item,
             Child = new Image { Source = item.Thumb, Stretch = Stretch.Uniform, Margin = new Thickness(1) },
         };
-        cell.MouseLeftButtonUp += (_, _) => RequestOpen(item.Path);
+        cell.Clip = new RectangleGeometry(new Rect(0, 0, 92, 58), 7, 7);
+        bool pressed = false;
+        cell.MouseLeftButtonDown += (_, _) => pressed = true;
+        cell.MouseLeave += (_, _) => pressed = false;
+        cell.MouseLeftButtonUp += (_, _) => { if (pressed) { pressed = false; RequestOpen(item.Path); } };
         return cell;
     }
 
@@ -535,7 +550,7 @@ public partial class EditorWindow : Window
     /// <summary>섬네일 클릭. 편집 내용이 있으면 전환 보호 띠로 먼저 묻는다(P11).</summary>
     private void RequestOpen(string path)
     {
-        if (string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase)) { HideConfirm(); return; }
         _annotator.CommitTextEditing();
         if (_annotator.CanUndo)
         {
