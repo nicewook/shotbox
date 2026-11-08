@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>shotbox</AssemblyName>
+    <RootNamespace>ShotBox</RootNamespace>
+    <Version>0.1.0</Version>
+    <Authors>hsjeong</Authors>
+    <Product>shotbox</Product>
+    <!-- 배포 B안(2026-11-08 결정): framework-dependent 단일 exe. 실행 PC에 .NET 10 Desktop Runtime 필요. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- WFO0003: WinForms 분석기가 매니페스트 DPI 설정을 지적하지만 이 앱은 WPF라 매니페스트(PerMonitorV2)가 맞다. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+</Project>

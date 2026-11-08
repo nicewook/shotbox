@@ -1,0 +1,90 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ShotBox.Services;
+
+public sealed class AppSettings
+{
+    public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "shotbox");
+    public static string FilePath => Path.Combine(Dir, "settings.json");
+    public static string LocalDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "shotbox");
+
+    public string HotkeyRegion { get; set; } = "Alt+Shift+4";
+    public string HotkeyWindow { get; set; } = "Alt+Shift+3";
+    public string HotkeyFullscreen { get; set; } = "Alt+Shift+2";
+
+    /// <summary>캡처 직후 원본을 클립보드에 넣는다.</summary>
+    public bool CopyOnCapture { get; set; } = true;
+
+    /// <summary>캡처 직후 원본 PNG를 SaveFolder에 자동 저장한다.</summary>
+    public bool AutoSave { get; set; } = false;
+
+    public string SaveFolder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "shotbox");
+
+    /// <summary>캡처 뒤 편집기를 연다. 끄면 클립보드/자동 저장만 하고 끝.</summary>
+    public bool OpenEditor { get; set; } = true;
+
+    /// <summary>섬네일 스트립에 남길 최근 캡처 개수.</summary>
+    public int HistoryLimit { get; set; } = 50;
+
+    public string LastColor { get; set; } = "#FF3B30";
+    public double LastThickness { get; set; } = 4;
+
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
+    };
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options);
+                if (s is not null)
+                {
+                    if (s.HistoryLimit < 1) s.HistoryLimit = 1;
+                    return s;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("settings load", ex);
+        }
+        var fresh = new AppSettings();
+        fresh.Save();
+        return fresh;
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(Dir);
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Options));
+    }
+
+    public AppSettings Clone() => (AppSettings)MemberwiseClone();
+}
+
+public static class ErrorLog
+{
+    public static string Path => System.IO.Path.Combine(AppSettings.LocalDir, "error.log");
+
+    public static void Write(string where, Exception ex)
+    {
+        try
+        {
+            Directory.CreateDirectory(AppSettings.LocalDir);
+            File.AppendAllText(Path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}\n{ex}\n\n");
+        }
+        catch
+        {
+            // 로그 실패는 무시
+        }
+    }
+}

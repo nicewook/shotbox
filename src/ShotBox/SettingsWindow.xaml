@@ -1,0 +1,58 @@
+<Window x:Class="ShotBox.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="shotbox 설정" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" FontFamily="Malgun Gothic" FontSize="13">
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="150"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="단축키" FontWeight="Bold" Margin="0,0,0,6"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" Text="영역 캡처" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TbRegion" Margin="0,2"/>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="활성 창 캡처" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TbWindow" Margin="0,2"/>
+
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="전체 화면(커서 모니터)" VerticalAlignment="Center"/>
+        <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TbFull" Margin="0,2"/>
+
+        <TextBlock Grid.Row="4" Grid.ColumnSpan="3" Foreground="Gray" FontSize="11" Margin="0,2,0,10"
+                   Text="형식: Ctrl / Alt / Shift / Win 조합 + 키. 예) Alt+Shift+4, Ctrl+PrintScreen, F9. 비우면 전체 화면 단축키는 등록하지 않습니다."/>
+
+        <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="저장" FontWeight="Bold" Margin="0,0,0,6"/>
+
+        <CheckBox Grid.Row="6" Grid.ColumnSpan="3" x:Name="CbCopy" Content="캡처 직후 원본을 클립보드에 복사" Margin="0,2"/>
+        <CheckBox Grid.Row="7" Grid.Column="0" x:Name="CbAutoSave" Content="원본 PNG 자동 저장" VerticalAlignment="Center" Margin="0,2"/>
+        <TextBox Grid.Row="7" Grid.Column="1" x:Name="TbFolder" Margin="0,2"/>
+        <Button Grid.Row="7" Grid.Column="2" x:Name="BtnBrowse" Content="폴더…" Margin="6,2,0,2" Padding="8,2"/>
+
+        <StackPanel Grid.Row="8" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,6,0,0">
+            <CheckBox x:Name="CbEditor" Content="캡처 뒤 편집기 열기" VerticalAlignment="Center"/>
+            <TextBlock Text="    최근 캡처 보관 개수" VerticalAlignment="Center"/>
+            <TextBox x:Name="TbHistory" Width="56" Margin="6,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="9" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <TextBlock x:Name="LblInfo" Foreground="Gray" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button x:Name="BtnOk" Content="저장" Width="80" Margin="0,0,6,0" IsDefault="True"/>
+            <Button x:Name="BtnCancel" Content="취소" Width="80" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>
