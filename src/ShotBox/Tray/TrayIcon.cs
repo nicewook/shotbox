@@ -34,7 +34,7 @@ public sealed class TrayIcon : IDisposable
 
         _icon = new WF.NotifyIcon
         {
-            Icon = MakeIcon(),
+            Icon = LoadIcon(),
             Text = "shotbox",
             Visible = true,
             ContextMenuStrip = menu,
@@ -58,8 +58,30 @@ public sealed class TrayIcon : IDisposable
         try { _icon.ShowBalloonTip(2500, title, text, WF.ToolTipIcon.None); } catch { }
     }
 
-    /// <summary>아이콘 파일 없이 런타임에 그린다: 둥근 어두운 상자 + 흰 프레임 + 빨간 점.</summary>
-    private static SD.Icon MakeIcon()
+    /// <summary>리소스 ico(16·20·24 트레이용, 32~256 앱용)에서 트레이 배율에 맞는 크기를 고른다.</summary>
+    private static SD.Icon LoadIcon()
+    {
+        uint dpi;
+        try { dpi = Native.NativeMethods.GetDpiForSystem(); } catch { dpi = 96; }
+        int size = dpi >= 192 ? 32 : dpi >= 144 ? 24 : dpi >= 120 ? 20 : 16;
+        try
+        {
+            var res = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/shotbox.ico"));
+            if (res is not null)
+            {
+                using var stream = res.Stream;
+                return new SD.Icon(stream, new SD.Size(size, size));
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("tray icon", ex);
+        }
+        return MakeFallbackIcon();
+    }
+
+    /// <summary>리소스를 못 읽을 때: 둥근 어두운 상자 + 흰 프레임 + 빨간 점.</summary>
+    private static SD.Icon MakeFallbackIcon()
     {
         using var bmp = new SD.Bitmap(32, 32, SD.Imaging.PixelFormat.Format32bppArgb);
         using (var g = SD.Graphics.FromImage(bmp))

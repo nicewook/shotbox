@@ -20,6 +20,12 @@
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- WFO0003: WinForms 분석기가 매니페스트 DPI 설정을 지적하지만 이 앱은 WPF라 매니페스트(PerMonitorV2)가 맞다. -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <ApplicationIcon>Assets\shotbox.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- tools/build_icons.py가 만든다. 16·20·24는 트레이용 단순화 그림, 32~256은 앱 아이콘. -->
+    <Resource Include="Assets\shotbox.ico" />
+  </ItemGroup>
 
 </Project>
