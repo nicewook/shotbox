@@ -40,7 +40,7 @@
         <Border Grid.Row="2" Background="#FF1A1A1A" Padding="16">
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
                 <!-- Zoom: 모니터 배율의 역수를 걸어 화면에서 1:1 물리 픽셀로 보이게 한다. Viewport 바깥에 두어야 내보내기에 섞이지 않는다. -->
-                <Border x:Name="Zoom">
+                <Border x:Name="Zoom" UseLayoutRounding="False" SnapsToDevicePixels="False">
                     <Grid x:Name="Stage" HorizontalAlignment="Left" VerticalAlignment="Top">
                         <Grid x:Name="Viewport" ClipToBounds="True" Background="#FF101010" HorizontalAlignment="Left" VerticalAlignment="Top">
                             <Canvas x:Name="Board" HorizontalAlignment="Left" VerticalAlignment="Top">

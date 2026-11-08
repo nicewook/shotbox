@@ -35,7 +35,6 @@ public partial class EditorWindow : Window
     private sealed record ToolDef(Tool Tool, string Glyph, string Label, string Key);
     private static readonly ToolDef[] Tools =
     {
-        new(Tool.Select, "↖", "선택", "S"),
         new(Tool.Rect, "▭", "둥근사각형", "R"),
         new(Tool.Line, "╱", "선", "L"),
         new(Tool.Arrow, "➜", "화살표", "A"),
@@ -120,9 +119,7 @@ public partial class EditorWindow : Window
     {
         foreach (var d in Tools)
         {
-            var b = MakeToggle(d.Glyph, d.Label, d.Key, d.Tool == Tool.Select
-                ? "선택 (S) · 클릭해 고르고 드래그로 이동, 핸들로 크기, Delete로 삭제, 방향키로 1px 이동, 더블클릭으로 텍스트 편집"
-                : $"{d.Label} ({d.Key})");
+            var b = MakeToggle(d.Glyph, d.Label, d.Key, $"{d.Label} ({d.Key}) · 이미 그린 요소를 누르면 선택·이동, Ctrl+드래그는 그 위에 새로 그리기");
             b.Tag = d.Tool;
             b.Click += (_, _) => SetTool(d.Tool);
             ToolRow.Children.Add(b);
@@ -195,7 +192,6 @@ public partial class EditorWindow : Window
     private void SetTool(Tool t)
     {
         _annotator.CommitTextEditing();
-        if (t != Tool.Select) _annotator.ClearSelection();
         _annotator.Tool = t;
         RefreshState();
     }
@@ -271,9 +267,9 @@ public partial class EditorWindow : Window
         string cropText = crop.Width == _annotator.ImageWidth && crop.Height == _annotator.ImageHeight
             ? $"{_annotator.ImageWidth}×{_annotator.ImageHeight} px"
             : $"크롭 {crop.Width}×{crop.Height} px (원본 {_annotator.ImageWidth}×{_annotator.ImageHeight})";
-        string hint = _annotator.Tool == Tool.Select
-            ? (_annotator.HasSelection ? "드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 1px(Shift 10px) · 색/굵기 누르면 적용 · Esc 선택 해제" : "요소를 클릭해 선택 · 텍스트는 더블클릭으로 편집")
-            : "S 선택 · 휠 굵기 · 우클릭 색 · Ctrl+Z/Y · Ctrl+C 복사 · Ctrl+S 저장 · Enter 복사 후 닫기 · Esc 닫기";
+        string hint = _annotator.HasSelection
+            ? "드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 1px(Shift 10px) · 색/굵기 누르면 적용 · Esc 선택 해제"
+            : "그린 요소 클릭=선택 · Ctrl+드래그=그 위에 새로 그리기 · 휠 굵기 · 우클릭 색 · Ctrl+Z/Y · Ctrl+C 복사 · Enter 복사 후 닫기 · Esc 닫기";
         StatusText.Text = $"{cropText}  ·  {ToolLabel(_annotator.Tool)}  ·  {hint}";
         Title = $"shotbox — {cropText}";
     }
@@ -313,7 +309,6 @@ public partial class EditorWindow : Window
         double step = shift ? 10 : 1;
         switch (e.Key)
         {
-            case Key.S: SetTool(Tool.Select); break;
             case Key.R: SetTool(Tool.Rect); break;
             case Key.L: SetTool(Tool.Line); break;
             case Key.A: SetTool(Tool.Arrow); break;

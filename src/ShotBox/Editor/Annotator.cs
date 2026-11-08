@@ -10,7 +10,7 @@ using System.Windows.Shapes;
 
 namespace ShotBox.Editor;
 
-public enum Tool { Select, Rect, Line, Arrow, Text, Mosaic, Number, Crop }
+public enum Tool { Rect, Line, Arrow, Text, Mosaic, Number, Crop }
 
 /// <summary>
 /// 편집 보드. Board(Canvas)는 이미지 픽셀 좌표계이고, Viewport(Grid)가 크롭 창 역할을 한다.
@@ -256,12 +256,12 @@ public sealed class Annotator
             if (st.IsLine)
             {
                 double thick = (el as Shape)?.StrokeThickness ?? 4;
-                if (DistanceToSegment(p, st.P1, st.P2) <= thick / 2 + 5) return el;
+                if (DistanceToSegment(p, st.P1, st.P2) <= thick / 2 + 8) return el; // 선·화살표: 굵기 절반 + 8px
             }
             else
             {
                 var r = st.Box;
-                r.Inflate(4, 4);
+                r.Inflate(el is Rectangle or Image ? 8 : 6, el is Rectangle or Image ? 8 : 6); // 사각형·모자이크는 바깥 8px + 안쪽 전체, 텍스트·번호는 6px
                 if (r.Contains(p)) return el;
             }
         }
@@ -346,25 +346,24 @@ public sealed class Annotator
     {
         if (_source is null || _mode != DragMode.None) return;
         var p = Clamp(e.GetPosition(_board));
+        p = new Point(Math.Round(p.X), Math.Round(p.Y));
         _start = p;
 
-        if (Tool == Tool.Select)
+        // 어떤 도구든, 이미 그린 요소 위를 누르면 선택·이동이다. Ctrl을 누른 채면 선택을 건너뛰고 그 자리에 새로 그린다.
+        bool forceDraw = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        var hit = forceDraw ? null : HitAt(p);
+        if (hit is not null)
         {
-            var hit = HitAt(p);
-            if (hit is null)
+            if (hit is TextBox tb)
             {
-                CommitTextEditing();
-                ClearSelection();
-                e.Handled = true;
-                return;
-            }
-            if (hit is TextBox tb && e.ClickCount == 2)
-            {
-                // 더블클릭: 텍스트 편집으로 들어간다
-                Select(tb);
-                tb.Focus();
-                Keyboard.Focus(tb);
-                return;
+                if (e.ClickCount == 2 || Keyboard.FocusedElement == tb)
+                {
+                    // 더블클릭(또는 이미 편집 중): 텍스트 편집
+                    Select(tb);
+                    tb.Focus();
+                    Keyboard.Focus(tb);
+                    return;
+                }
             }
             CommitTextEditing();
             Select(hit);
@@ -375,7 +374,7 @@ public sealed class Annotator
             return;
         }
 
-        if (TextBoxAt(e.OriginalSource) is not null) return; // 기존 텍스트 편집(클릭이 텍스트 상자 안)
+        if (TextBoxAt(e.OriginalSource) is not null) return; // 편집 중인 텍스트 상자 안 클릭(캐럿 이동)
         CommitTextEditing();
         ClearSelection();
 
@@ -458,12 +457,18 @@ public sealed class Annotator
 
     private void UpdateDraw(Point p)
     {
+        p = new Point(Math.Round(p.X), Math.Round(p.Y)); // 반 픽셀 떨림 방지
         var r = RectOf(_start, p);
         switch (_live)
         {
             case Rectangle rect:
-                Canvas.SetLeft(rect, r.X); Canvas.SetTop(rect, r.Y);
-                rect.Width = r.Width; rect.Height = r.Height;
+                {
+                    // 테두리가 드래그한 영역 안쪽에 놓이게 굵기의 절반만큼 들여 그린다(커서 아래 선이 반만 보이던 문제)
+                    double t = rect.StrokeThickness;
+                    double w = Math.Max(1, r.Width - t), h = Math.Max(1, r.Height - t);
+                    Canvas.SetLeft(rect, r.X + t / 2); Canvas.SetTop(rect, r.Y + t / 2);
+                    rect.Width = w; rect.Height = h;
+                }
                 break;
             case Line line:
                 line.X1 = _start.X; line.Y1 = _start.Y; line.X2 = p.X; line.Y2 = p.Y;

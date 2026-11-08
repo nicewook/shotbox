@@ -241,10 +241,10 @@ public partial class OverlayWindow : Window
         UpdateDim(local);
 
         SelBorder.Visibility = Visibility.Visible;
-        Canvas.SetLeft(SelBorder, local.X - 1);
-        Canvas.SetTop(SelBorder, local.Y - 1);
-        SelBorder.Width = local.Width + 2;
-        SelBorder.Height = local.Height + 2;
+        Canvas.SetLeft(SelBorder, local.X - 1.5);
+        Canvas.SetTop(SelBorder, local.Y - 1.5);
+        SelBorder.Width = local.Width + 3;
+        SelBorder.Height = local.Height + 3;
 
         SizeText.Text = $"{_selection.Width} × {_selection.Height} px · {Math.Round(_mon.Scale * 100)}%";
         SizeTag.Visibility = Visibility.Visible;

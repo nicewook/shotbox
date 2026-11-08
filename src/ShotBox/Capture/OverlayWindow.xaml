@@ -12,11 +12,12 @@
             <Image x:Name="Frozen" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
             <Path x:Name="Dim" Fill="#80000000"/>
             <!-- 창 자동 인식 하이라이트 -->
-            <Rectangle x:Name="Hover" Stroke="#FF34C759" StrokeThickness="2" Fill="#2234C759" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+            <!-- 채우기는 두지 않는다: 화면을 꽉 채운 창 위에서는 채우기가 화면 전체를 초록으로 물들였다 -->
+            <Rectangle x:Name="Hover" Stroke="#FF34C759" StrokeThickness="2" Visibility="Collapsed" SnapsToDevicePixels="True"/>
             <!-- 커서 가로·세로 가이드라인 -->
             <Line x:Name="GuideH" Stroke="#C0FFFFFF" StrokeThickness="1" StrokeDashArray="6,4" Visibility="Collapsed" SnapsToDevicePixels="True"/>
             <Line x:Name="GuideV" Stroke="#C0FFFFFF" StrokeThickness="1" StrokeDashArray="6,4" Visibility="Collapsed" SnapsToDevicePixels="True"/>
-            <Rectangle x:Name="SelBorder" Stroke="#FF2D7DFF" StrokeThickness="2" Visibility="Collapsed" SnapsToDevicePixels="True"/>
+            <Rectangle x:Name="SelBorder" Stroke="#FF2D7DFF" StrokeThickness="3" Visibility="Collapsed" SnapsToDevicePixels="True"/>
         </Canvas>
         <!-- Hud: DIP 좌표계. 글자는 배율에 맞게 보여야 하므로 변환하지 않는다. -->
         <Canvas x:Name="Hud" IsHitTestVisible="False">
