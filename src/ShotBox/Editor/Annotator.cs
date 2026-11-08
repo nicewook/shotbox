@@ -350,7 +350,8 @@ public sealed class Annotator
         _start = p;
 
         // 어떤 도구든, 이미 그린 요소 위를 누르면 선택·이동이다. Ctrl을 누른 채면 선택을 건너뛰고 그 자리에 새로 그린다.
-        bool forceDraw = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+        // 크롭은 영역 작업이라 예외: 선 위에서 드래그를 시작해도 크롭이다(2026-11-08 테스트에서 화살표 위 시작점이 선택으로 빠짐).
+        bool forceDraw = (Keyboard.Modifiers & ModifierKeys.Control) != 0 || Tool == Tool.Crop;
         var hit = forceDraw ? null : HitAt(p);
         if (hit is not null)
         {

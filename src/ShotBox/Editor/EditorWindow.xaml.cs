@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using ShotBox.Services;
 
 namespace ShotBox.Editor;
@@ -25,26 +26,34 @@ public partial class EditorWindow : Window
     private static readonly Dictionary<string, BitmapSource> ThumbCache = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly Annotator _annotator;
-    private readonly ObservableCollection<ThumbItem> _thumbs = new();
-    private readonly List<ToggleButton> _toolButtons = new();
+    private readonly List<ThumbItem> _thumbs = new();
+    private readonly ObservableCollection<Border> _thumbCells = new();
+    private readonly List<(ToggleButton Button, Tool Tool)> _toolButtons = new();
     private readonly List<ToggleButton> _thickButtons = new();
-    private Button _btnDelete = null!;
     private double? _userZoom; // null = 창에 맞춤. 값이 있으면 물리 픽셀 기준 배율(1 = 100%)
     private double _dpiK = 1;  // 96/dpi
     private string? _currentPath;
-    private bool _suppressThumbSelection;
+    private string? _pendingPath; // 전환 보호 띠가 묻고 있는 섬네일 경로
 
-    private sealed record ToolDef(Tool Tool, string Glyph, string Label, string Key);
+    private sealed record ToolDef(Tool Tool, string Icon, string Label, string Key);
     private static readonly ToolDef[] Tools =
     {
-        new(Tool.Rect, "▭", "둥근사각형", "R"),
-        new(Tool.Line, "╱", "선", "L"),
-        new(Tool.Arrow, "➜", "화살표", "A"),
-        new(Tool.Text, "T", "텍스트", "T"),
-        new(Tool.Mosaic, "▦", "모자이크", "M"),
-        new(Tool.Number, "①", "번호", "N"),
-        new(Tool.Crop, "▣", "크롭", "C"),
+        new(Tool.Rect, "rect", "둥근사각형", "R"),
+        new(Tool.Line, "line", "선", "L"),
+        new(Tool.Arrow, "arrow", "화살표", "A"),
+        new(Tool.Text, "text", "텍스트", "T"),
+        new(Tool.Mosaic, "mosaic", "모자이크", "M"),
+        new(Tool.Number, "number", "번호", "N"),
+        new(Tool.Crop, "crop", "크롭", "C"),
     };
+
+    private const string ShortcutHelp =
+        "도구  R 둥근사각형 · L 선 · A 화살표 · T 텍스트 · M 모자이크 · N 번호 · C 크롭\n" +
+        "선택  그린 요소 클릭 = 선택 · 드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 1px(Shift 10px) · Ctrl+드래그 = 그 위에 새로\n" +
+        "스타일  휠 = 굵기 · 우클릭 = 색 · 색·굵기 클릭은 선택 요소에 적용\n" +
+        "배율  Ctrl+휠 · Ctrl + / − · Ctrl+0 맞춤\n" +
+        "편집  Ctrl+Z 되돌리기 · Ctrl+Y 다시\n" +
+        "내보내기  Ctrl+C 복사 · Ctrl+S 저장 · Enter 복사 후 닫기 · Esc 선택 해제 / 닫기";
 
     public EditorWindow(BitmapSource image, string? historyPath)
     {
@@ -56,21 +65,23 @@ public partial class EditorWindow : Window
         _annotator.Thickness = ThicknessSteps.Contains(s.LastThickness) ? s.LastThickness : 4;
         try { _annotator.Color = (Color)ColorConverter.ConvertFromString(s.LastColor); } catch { }
 
+        BuildCaption();
         BuildToolRow();
         BuildPalette();
         BuildThickness();
         BuildActions();
+        BuildStrip();
         _annotator.Load(image);
         _currentPath = historyPath;
 
-        Thumbs.ItemsSource = _thumbs;
-        Thumbs.SelectionChanged += OnThumbSelected;
+        Thumbs.ItemsSource = _thumbCells;
         App.Current.History.Changed += ReloadThumbs;
         ReloadThumbs();
 
         Loaded += (_, _) => ApplyZoom(VisualTreeHelper.GetDpi(this).PixelsPerInchX);
         DpiChanged += (_, e) => ApplyZoom(e.NewDpi.PixelsPerInchX);
-        Fit.SizeChanged += (_, _) => RefreshState(); // 맞춤 배율이 바뀌면 상태줄 % 갱신
+        Fit.SizeChanged += (_, _) => RefreshState(); // 맞춤 배율이 바뀌면 제목줄 % 갱신
+        StateChanged += (_, _) => ApplyWindowState();
         PreviewKeyDown += OnKey;
         Stage.PreviewMouseWheel += OnWheel;
         Stage.MouseRightButtonUp += OnRightClick;
@@ -80,8 +91,29 @@ public partial class EditorWindow : Window
             try { App.Current.Settings.Save(); } catch (Exception ex) { ErrorLog.Write("settings save", ex); } // 색·굵기 마지막 선택(휠마다 쓰지 않고 닫을 때 한 번)
         };
 
+        ApplyWindowState();
         RefreshState();
     }
+
+    // ─── 창 조절(커스텀 제목줄) ───────────────────────────────
+
+    private void BuildCaption()
+    {
+        BtnMin.Click += (_, _) => WindowState = WindowState.Minimized;
+        BtnMax.Click += (_, _) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        BtnClose.Click += (_, _) => Close();
+    }
+
+    private void ApplyWindowState()
+    {
+        bool max = WindowState == WindowState.Maximized;
+        // WindowChrome 창은 최대화하면 크기 조절 테두리만큼 화면 밖으로 밀린다. 그만큼 안쪽 여백을 준다.
+        Root.Margin = max ? new Thickness(8) : new Thickness(0);
+        BtnMax.Content = max ? "" : "";
+        BtnMax.ToolTip = max ? "이전 크기로" : "최대화";
+    }
+
+    // ─── 배율 ─────────────────────────────────────────────────
 
     private void ApplyZoom(double dpi)
     {
@@ -132,44 +164,20 @@ public partial class EditorWindow : Window
 
     // ─── 툴바 ─────────────────────────────────────────────────
 
-    private static FontFamily AppFont => (FontFamily)Application.Current.FindResource("AppFont");
-
-    private static Border KeyBadge(string key) => new()
-    {
-        Background = new SolidColorBrush(Color.FromRgb(70, 70, 70)),
-        CornerRadius = new CornerRadius(3),
-        Padding = new Thickness(5, 0, 5, 1),
-        Margin = new Thickness(6, 0, 0, 0),
-        VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock { Text = key, FontSize = 10.5, FontFamily = AppFont, Foreground = new SolidColorBrush(Color.FromRgb(230, 230, 230)) },
-    };
-
-    private static ToggleButton MakeToggle(string glyph, string label, string key, string tooltip)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new TextBlock { Text = glyph, FontFamily = new FontFamily("Segoe UI Symbol"), FontSize = 14, Width = 18, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
-        sp.Children.Add(new TextBlock { Text = label, Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-        if (key.Length > 0) sp.Children.Add(KeyBadge(key));
-        return new ToggleButton { Content = sp, Padding = new Thickness(9, 4, 9, 4), Margin = new Thickness(2, 0, 2, 0), ToolTip = tooltip, FontSize = 12, Focusable = false };
-    }
-
-    private static Button MakeButton(string label, string key, string tooltip)
-    {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal };
-        sp.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
-        if (key.Length > 0) sp.Children.Add(KeyBadge(key));
-        return new Button { Content = sp, Padding = new Thickness(9, 3, 9, 3), Margin = new Thickness(2, 0, 2, 0), ToolTip = tooltip, FontSize = 12, Focusable = false };
-    }
-
     private void BuildToolRow()
     {
         foreach (var d in Tools)
         {
-            var b = MakeToggle(d.Glyph, d.Label, d.Key, $"{d.Label} ({d.Key}) · 이미 그린 요소를 누르면 선택·이동, Ctrl+드래그는 그 위에 새로 그리기");
-            b.Tag = d.Tool;
+            var b = new ToggleButton
+            {
+                Style = (Style)FindResource("ToolSeg"),
+                Content = Icons.Make(d.Icon, 19),
+                Tag = d.Key,
+                ToolTip = $"{d.Label} ({d.Key}) · 이미 그린 요소를 누르면 선택·이동, Ctrl+드래그는 그 위에 새로 그리기",
+            };
             b.Click += (_, _) => SetTool(d.Tool);
             ToolRow.Children.Add(b);
-            _toolButtons.Add(b);
+            _toolButtons.Add((b, d.Tool));
         }
     }
 
@@ -198,33 +206,61 @@ public partial class EditorWindow : Window
         for (int i = 0; i < ThicknessSteps.Length; i++)
         {
             double v = ThicknessSteps[i];
-            var b = MakeToggle("", labels[i], "", $"굵기 {v} · 마우스 휠로 변경");
-            b.MinWidth = 54;
-            b.Tag = v;
+            var b = new ToggleButton
+            {
+                Style = (Style)FindResource("ThickSeg"),
+                Content = new Rectangle { Width = 14, Height = v, RadiusX = 1.5, RadiusY = 1.5, Fill = new SolidColorBrush(Color.FromRgb(238, 238, 238)) },
+                Tag = v,
+                ToolTip = $"{labels[i]} (굵기 {v}) · 마우스 휠로 변경",
+                Margin = new Thickness(1, 0, 1, 0),
+            };
             b.Click += (_, _) => SetThickness(v);
             ThickRow.Children.Add(b);
             _thickButtons.Add(b);
         }
-        ThickRow.Children.Add(new TextBlock { Text = "휠", Foreground = new SolidColorBrush(Color.FromRgb(150, 150, 150)), FontSize = 11, Margin = new Thickness(4, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
     }
 
     private void BuildActions()
     {
-        _btnDelete = MakeButton("삭제", "Del", "선택한 요소 삭제 (Delete)");
-        _btnDelete.Click += (_, _) => _annotator.DeleteSelected();
-        // 되돌리기·다시 버튼은 두지 않는다(Ctrl+Z / Ctrl+Y, 2026-11-08 사용자 결정)
-        var copy = MakeButton("복사", "Ctrl+C", "편집 결과를 클립보드로");
+        // 삭제·되돌리기·다시 버튼은 두지 않는다(Delete, Ctrl+Z/Y, 우클릭 메뉴. 2026-11-08 사용자 결정)
+        var copy = NewPill("copy", "복사", "Ctrl+C", "편집 결과를 클립보드로 (Ctrl+C) · Enter는 복사 후 닫기");
         copy.Click += (_, _) => CopyToClipboard();
-        var save = MakeButton("저장…", "Ctrl+S", "PNG로 저장");
+        var save = NewPill("save", "저장", "Ctrl+S", "PNG로 저장 (Ctrl+S)");
         save.Click += (_, _) => SaveAs();
-        var settings = MakeButton("설정", "", "shotbox 설정");
+        var settings = NewPill("gear", "설정", "", "shotbox 설정");
         settings.Click += (_, _) => App.Current.OpenSettings();
-
-        ActionRow.Children.Add(_btnDelete);
-        ActionRow.Children.Add(new Border { Style = (Style)FindResource("Sep") });
         ActionRow.Children.Add(copy);
         ActionRow.Children.Add(save);
         ActionRow.Children.Add(settings);
+    }
+
+    private Button NewPill(string icon, string label, string key, string tooltip)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        sp.Children.Add(Icons.Make(icon, 15));
+        sp.Children.Add(new TextBlock { Text = label, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        if (key.Length > 0)
+            sp.Children.Add(new TextBlock { Text = key, FontSize = 10.5, Foreground = (Brush)FindResource("KeyFg"), Margin = new Thickness(6, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        return new Button { Style = (Style)FindResource("Pill"), Content = sp, ToolTip = tooltip };
+    }
+
+    private void BuildStrip()
+    {
+        BtnStripLeft.Content = Icons.Make("left", 14, 1.5, (Brush)FindResource("FgDim"));
+        BtnStripRight.Content = Icons.Make("right", 14, 1.5, (Brush)FindResource("FgDim"));
+        BtnStripLeft.Click += (_, _) => ThumbScroller.ScrollToHorizontalOffset(ThumbScroller.HorizontalOffset - 300);
+        BtnStripRight.Click += (_, _) => ThumbScroller.ScrollToHorizontalOffset(ThumbScroller.HorizontalOffset + 300);
+        ThumbScroller.PreviewMouseWheel += (_, e) =>
+        {
+            ThumbScroller.ScrollToHorizontalOffset(ThumbScroller.HorizontalOffset - Math.Sign(e.Delta) * 100);
+            e.Handled = true;
+        };
+        var help = Icons.Make("help", 14, 1.5, (Brush)FindResource("FgDim"));
+        help.IsHitTestVisible = true;
+        HelpIcon.Content = help;
+        HelpIcon.ToolTip = new TextBlock { Text = ShortcutHelp, FontSize = 12, LineHeight = 20 };
+        BtnConfirmOpen.Click += (_, _) => { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); };
+        BtnConfirmCancel.Click += (_, _) => HideConfirm();
     }
 
     private void SetTool(Tool t)
@@ -270,16 +306,23 @@ public partial class EditorWindow : Window
     private void OnRightClick(object sender, MouseButtonEventArgs e)
     {
         if (_annotator.TextBoxAt(e.OriginalSource) is not null) return; // 텍스트 상자 안 우클릭은 붙여넣기 메뉴
-        // 캔버스 우클릭: 색 고르기(Flameshot 방식)
+        // 캔버스 우클릭: 색 고르기(Flameshot 방식) + 선택 요소 삭제
         var menu = new ContextMenu();
+        if (_annotator.HasSelection)
+        {
+            var del = new MenuItem { Header = "선택 삭제", InputGestureText = "Delete" };
+            del.Click += (_, _) => _annotator.DeleteSelected();
+            menu.Items.Add(del);
+            menu.Items.Add(new Separator());
+        }
         foreach (var hex in PaletteColors)
         {
             var c = (Color)ColorConverter.ConvertFromString(hex);
+            bool cur = c == _annotator.Color;
             var item = new MenuItem
             {
-                Header = hex,
-                Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Fill = new SolidColorBrush(c), Stroke = Brushes.Gray, StrokeThickness = 0.5 },
-                IsChecked = c == _annotator.Color,
+                Header = cur ? $"{hex}  (현재)" : hex,
+                Icon = new Rectangle { Width = 14, Height = 14, RadiusX = 3, RadiusY = 3, Fill = new SolidColorBrush(c), Stroke = cur ? Brushes.Black : Brushes.Gray, StrokeThickness = cur ? 2 : 0.5 },
             };
             item.Click += (_, _) => SetColor(c);
             menu.Items.Add(item);
@@ -297,25 +340,25 @@ public partial class EditorWindow : Window
 
     private void RefreshState()
     {
-        foreach (var b in _toolButtons) b.IsChecked = (Tool)b.Tag == _annotator.Tool;
+        foreach (var (b, t) in _toolButtons) b.IsChecked = t == _annotator.Tool;
         foreach (var b in _thickButtons) b.IsChecked = Math.Abs((double)b.Tag - _annotator.Thickness) < 0.01;
         foreach (var child in Palette.Children.OfType<Button>())
         {
             bool sel = child.Tag is Color c && c == _annotator.Color;
             child.BorderBrush = sel ? Brushes.White : Brushes.Transparent;
         }
-        _btnDelete.IsEnabled = _annotator.HasSelection;
 
         var crop = _annotator.Crop;
         string cropText = crop.Width == _annotator.ImageWidth && crop.Height == _annotator.ImageHeight
-            ? $"{_annotator.ImageWidth}×{_annotator.ImageHeight} px"
-            : $"크롭 {crop.Width}×{crop.Height} px (원본 {_annotator.ImageWidth}×{_annotator.ImageHeight})";
-        string hint = _annotator.HasSelection
-            ? "드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 이동 · Esc 해제"
-            : "요소 클릭=선택 · Ctrl+드래그=그 위에 새로 · 휠 굵기 · Ctrl+휠 배율 · 우클릭 색 · Ctrl+Z/Y · Enter 복사 후 닫기";
-        string zoomText = _userZoom is null ? $"{Math.Round(DisplayedScale() * 100)}% (맞춤)" : $"{Math.Round(DisplayedScale() * 100)}%";
-        StatusText.Text = $"{cropText}  ·  {zoomText}  ·  {ToolLabel(_annotator.Tool)}  ·  {hint}";
-        Title = $"shotbox — {cropText}";
+            ? $"{_annotator.ImageWidth}×{_annotator.ImageHeight}"
+            : $"크롭 {crop.Width}×{crop.Height} (원본 {_annotator.ImageWidth}×{_annotator.ImageHeight})";
+        string zoomText = _userZoom is null ? $"{Math.Round(DisplayedScale() * 100)}% 맞춤" : $"{Math.Round(DisplayedScale() * 100)}%";
+        SubText.Text = $"{cropText} · {zoomText}";
+        Title = $"shotbox — {cropText} px";
+
+        StatusText.Text = _annotator.HasSelection
+            ? "선택 · 드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 이동 · Esc 해제"
+            : $"{ToolLabel(_annotator.Tool)} · 클릭=선택 · Ctrl+드래그=새로 · 휠 굵기 · Ctrl+휠 배율 · 우클릭 색";
     }
 
     private static string ToolLabel(Tool t) => Tools.FirstOrDefault(d => d.Tool == t)?.Label ?? t.ToString();
@@ -334,6 +377,13 @@ public partial class EditorWindow : Window
                 e.Handled = true;
             }
             return; // 텍스트 상자 안에서는 단축키를 가로채지 않는다
+        }
+
+        if (ConfirmBand.Visibility == Visibility.Visible)
+        {
+            if (e.Key == Key.Escape) { HideConfirm(); e.Handled = true; }
+            else if (e.Key == Key.Enter) { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); e.Handled = true; }
+            return;
         }
 
         bool ctrl = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
@@ -368,7 +418,7 @@ public partial class EditorWindow : Window
                 if (!_annotator.HasSelection) return;
                 _annotator.DeleteSelected();
                 break;
-            // 방향키: 선택이 있으면 이동, 없어도 삼킨다(섬네일 ListBox로 새면 편집 중 이미지가 바뀐다)
+            // 방향키: 선택이 있으면 이동, 없어도 삼킨다(스크롤 뷰어로 새지 않게)
             case Key.Left: if (_annotator.HasSelection) _annotator.NudgeSelected(-step, 0); break;
             case Key.Right: if (_annotator.HasSelection) _annotator.NudgeSelected(step, 0); break;
             case Key.Up: if (_annotator.HasSelection) _annotator.NudgeSelected(0, -step); break;
@@ -430,44 +480,85 @@ public partial class EditorWindow : Window
     private void ReloadThumbs()
     {
         if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(ReloadThumbs); return; }
-        _suppressThumbSelection = true;
-        try
+        _thumbs.Clear();
+        _thumbCells.Clear();
+        var paths = App.Current.History.List();
+        foreach (var stale in ThumbCache.Keys.Except(paths, StringComparer.OrdinalIgnoreCase).ToList()) ThumbCache.Remove(stale);
+        foreach (var p in paths)
         {
-            _thumbs.Clear();
-            var paths = App.Current.History.List();
-            foreach (var stale in ThumbCache.Keys.Except(paths, StringComparer.OrdinalIgnoreCase).ToList()) ThumbCache.Remove(stale);
-            foreach (var p in paths)
+            try
             {
-                try
+                if (!ThumbCache.TryGetValue(p, out var thumb))
                 {
-                    if (!ThumbCache.TryGetValue(p, out var thumb))
-                    {
-                        thumb = ImageIO.LoadThumbnail(p, 72);
-                        ThumbCache[p] = thumb;
-                    }
-                    _thumbs.Add(new ThumbItem(p, thumb));
+                    thumb = ImageIO.LoadThumbnail(p, 120);
+                    ThumbCache[p] = thumb;
                 }
-                catch (Exception ex) { ErrorLog.Write("thumb", ex); }
+                var item = new ThumbItem(p, thumb, MakeThumbCell);
+                _thumbs.Add(item);
+                _thumbCells.Add(item.Cell);
             }
-            var cur = _thumbs.FirstOrDefault(t => string.Equals(t.Path, _currentPath, StringComparison.OrdinalIgnoreCase));
-            Thumbs.SelectedItem = cur;
-            if (cur is not null) Thumbs.ScrollIntoView(cur);
+            catch (Exception ex) { ErrorLog.Write("thumb", ex); }
         }
-        finally
+        MarkCurrentThumb();
+    }
+
+    private FrameworkElement MakeThumbCell(ThumbItem item)
+    {
+        var cell = new Border
         {
-            _suppressThumbSelection = false;
+            Width = 92, Height = 58, Margin = new Thickness(4, 0, 4, 0),
+            CornerRadius = new CornerRadius(7),
+            Background = new SolidColorBrush(Color.FromRgb(22, 22, 22)),
+            BorderThickness = new Thickness(2),
+            BorderBrush = Brushes.Transparent,
+            ClipToBounds = true,
+            Cursor = Cursors.Hand,
+            ToolTip = item.Name,
+            Tag = item,
+            Child = new Image { Source = item.Thumb, Stretch = Stretch.Uniform, Margin = new Thickness(1) },
+        };
+        cell.MouseLeftButtonUp += (_, _) => RequestOpen(item.Path);
+        return cell;
+    }
+
+    private void MarkCurrentThumb()
+    {
+        var ring = new SolidColorBrush(Color.FromRgb(0x2D, 0x7D, 0xFF));
+        foreach (var t in _thumbs)
+        {
+            bool cur = string.Equals(t.Path, _currentPath, StringComparison.OrdinalIgnoreCase);
+            t.Cell.BorderBrush = cur ? ring : Brushes.Transparent;
+            if (cur) t.Cell.BringIntoView();
         }
     }
 
-    private void OnThumbSelected(object sender, SelectionChangedEventArgs e)
+    /// <summary>섬네일 클릭. 편집 내용이 있으면 전환 보호 띠로 먼저 묻는다(P11).</summary>
+    private void RequestOpen(string path)
     {
-        if (_suppressThumbSelection) return;
-        if (Thumbs.SelectedItem is not ThumbItem item) return;
-        if (string.Equals(item.Path, _currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase)) return;
+        _annotator.CommitTextEditing();
+        if (_annotator.CanUndo)
+        {
+            _pendingPath = path;
+            ConfirmBand.Visibility = Visibility.Visible;
+            return;
+        }
+        OpenFromHistory(path);
+    }
+
+    private void HideConfirm()
+    {
+        _pendingPath = null;
+        ConfirmBand.Visibility = Visibility.Collapsed;
+    }
+
+    private void OpenFromHistory(string path)
+    {
         try
         {
-            _annotator.Load(ImageIO.Load(item.Path));
-            _currentPath = item.Path;
+            _annotator.Load(ImageIO.Load(path));
+            _currentPath = path;
+            MarkCurrentThumb();
             RefreshState();
         }
         catch (Exception ex)
@@ -477,8 +568,15 @@ public partial class EditorWindow : Window
         }
     }
 
-    private sealed record ThumbItem(string Path, BitmapSource Thumb)
+    private sealed class ThumbItem
     {
+        public ThumbItem(string path, BitmapSource thumb, Func<ThumbItem, FrameworkElement> cellFactory)
+        {
+            Path = path; Thumb = thumb; Cell = (Border)cellFactory(this);
+        }
+        public string Path { get; }
+        public BitmapSource Thumb { get; }
+        public Border Cell { get; }
         public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     }
 }
