@@ -28,7 +28,9 @@ public partial class EditorWindow : Window
     private readonly ObservableCollection<ThumbItem> _thumbs = new();
     private readonly List<ToggleButton> _toolButtons = new();
     private readonly List<ToggleButton> _thickButtons = new();
-    private Button _btnDelete = null!, _btnUndo = null!, _btnRedo = null!;
+    private Button _btnDelete = null!;
+    private double? _userZoom; // null = 창에 맞춤. 값이 있으면 물리 픽셀 기준 배율(1 = 100%)
+    private double _dpiK = 1;  // 96/dpi
     private string? _currentPath;
     private bool _suppressThumbSelection;
 
@@ -68,6 +70,7 @@ public partial class EditorWindow : Window
 
         Loaded += (_, _) => ApplyZoom(VisualTreeHelper.GetDpi(this).PixelsPerInchX);
         DpiChanged += (_, e) => ApplyZoom(e.NewDpi.PixelsPerInchX);
+        Fit.SizeChanged += (_, _) => RefreshState(); // 맞춤 배율이 바뀌면 상태줄 % 갱신
         PreviewKeyDown += OnKey;
         Stage.PreviewMouseWheel += OnWheel;
         Stage.MouseRightButtonUp += OnRightClick;
@@ -82,8 +85,49 @@ public partial class EditorWindow : Window
 
     private void ApplyZoom(double dpi)
     {
-        double k = 96.0 / dpi;
+        _dpiK = 96.0 / dpi;
+        ApplyZoom();
+    }
+
+    private void ApplyZoom()
+    {
+        double k = _dpiK * (_userZoom ?? 1);
         Zoom.LayoutTransform = Math.Abs(k - 1) < 0.001 ? Transform.Identity : new ScaleTransform(k, k);
+        if (_userZoom is null)
+        {
+            Fit.Stretch = Stretch.Uniform;
+            Scroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            Scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        }
+        else
+        {
+            Fit.Stretch = Stretch.None;
+            Scroller.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+            Scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        }
+        RefreshState();
+    }
+
+    /// <summary>지금 화면에 보이는 배율(물리 픽셀 기준, 1 = 100%).</summary>
+    private double DisplayedScale()
+    {
+        if (_userZoom is double z) return z;
+        double w = Stage.ActualWidth * _dpiK, h = Stage.ActualHeight * _dpiK;
+        if (w <= 0 || h <= 0 || Fit.ActualWidth <= 0) return 1;
+        return Math.Min(1, Math.Min(Fit.ActualWidth / w, Fit.ActualHeight / h));
+    }
+
+    private void ZoomBy(double factor)
+    {
+        double cur = DisplayedScale();
+        _userZoom = Math.Clamp(cur * factor, 0.1, 8);
+        ApplyZoom();
+    }
+
+    private void ZoomFit()
+    {
+        _userZoom = null;
+        ApplyZoom();
     }
 
     // ─── 툴바 ─────────────────────────────────────────────────
@@ -137,14 +181,11 @@ public partial class EditorWindow : Window
             var c = (Color)ColorConverter.ConvertFromString(hex);
             var btn = new Button
             {
-                Width = 22, Height = 22, Margin = new Thickness(2, 0, 2, 0),
+                Style = (Style)FindResource("Swatch"),
                 Background = new SolidColorBrush(c),
                 BorderBrush = Brushes.Transparent,
-                BorderThickness = new Thickness(2),
                 Tag = c,
                 ToolTip = hex,
-                Cursor = Cursors.Hand,
-                Focusable = false,
             };
             btn.Click += (_, _) => SetColor(c);
             Palette.Children.Add(btn);
@@ -171,11 +212,8 @@ public partial class EditorWindow : Window
     {
         _btnDelete = MakeButton("삭제", "Del", "선택한 요소 삭제 (Delete)");
         _btnDelete.Click += (_, _) => _annotator.DeleteSelected();
-        _btnUndo = MakeButton("↶ 되돌리기", "Ctrl+Z", "되돌리기");
-        _btnUndo.Click += (_, _) => _annotator.Undo();
-        _btnRedo = MakeButton("↷ 다시", "Ctrl+Y", "다시 실행");
-        _btnRedo.Click += (_, _) => _annotator.Redo();
-        var copy = MakeButton("복사", "Ctrl+C", "편집 결과를 클립보드로 · Enter는 복사 후 닫기");
+        // 되돌리기·다시 버튼은 두지 않는다(Ctrl+Z / Ctrl+Y, 2026-11-08 사용자 결정)
+        var copy = MakeButton("복사", "Ctrl+C", "편집 결과를 클립보드로");
         copy.Click += (_, _) => CopyToClipboard();
         var save = MakeButton("저장…", "Ctrl+S", "PNG로 저장");
         save.Click += (_, _) => SaveAs();
@@ -183,8 +221,6 @@ public partial class EditorWindow : Window
         settings.Click += (_, _) => App.Current.OpenSettings();
 
         ActionRow.Children.Add(_btnDelete);
-        ActionRow.Children.Add(_btnUndo);
-        ActionRow.Children.Add(_btnRedo);
         ActionRow.Children.Add(new Border { Style = (Style)FindResource("Sep") });
         ActionRow.Children.Add(copy);
         ActionRow.Children.Add(save);
@@ -216,6 +252,13 @@ public partial class EditorWindow : Window
 
     private void OnWheel(object sender, MouseWheelEventArgs e)
     {
+        if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
+        {
+            // Ctrl+휠: 화면 배율
+            ZoomBy(e.Delta > 0 ? 1.25 : 1 / 1.25);
+            e.Handled = true;
+            return;
+        }
         // 캔버스 위에서 휠: 굵기 단계 이동(Flameshot 방식)
         int i = Array.IndexOf(ThicknessSteps, _annotator.Thickness);
         if (i < 0) i = 1;
@@ -261,8 +304,6 @@ public partial class EditorWindow : Window
             bool sel = child.Tag is Color c && c == _annotator.Color;
             child.BorderBrush = sel ? Brushes.White : Brushes.Transparent;
         }
-        _btnUndo.IsEnabled = _annotator.CanUndo;
-        _btnRedo.IsEnabled = _annotator.CanRedo;
         _btnDelete.IsEnabled = _annotator.HasSelection;
 
         var crop = _annotator.Crop;
@@ -270,9 +311,10 @@ public partial class EditorWindow : Window
             ? $"{_annotator.ImageWidth}×{_annotator.ImageHeight} px"
             : $"크롭 {crop.Width}×{crop.Height} px (원본 {_annotator.ImageWidth}×{_annotator.ImageHeight})";
         string hint = _annotator.HasSelection
-            ? "드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 1px(Shift 10px) · 색/굵기 누르면 적용 · Esc 선택 해제"
-            : "그린 요소 클릭=선택 · Ctrl+드래그=그 위에 새로 그리기 · 휠 굵기 · 우클릭 색 · Ctrl+Z/Y · Ctrl+C 복사 · Enter 복사 후 닫기 · Esc 닫기";
-        StatusText.Text = $"{cropText}  ·  {ToolLabel(_annotator.Tool)}  ·  {hint}";
+            ? "드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 이동 · Esc 해제"
+            : "요소 클릭=선택 · Ctrl+드래그=그 위에 새로 · 휠 굵기 · Ctrl+휠 배율 · 우클릭 색 · Ctrl+Z/Y · Enter 복사 후 닫기";
+        string zoomText = _userZoom is null ? $"{Math.Round(DisplayedScale() * 100)}% (맞춤)" : $"{Math.Round(DisplayedScale() * 100)}%";
+        StatusText.Text = $"{cropText}  ·  {zoomText}  ·  {ToolLabel(_annotator.Tool)}  ·  {hint}";
         Title = $"shotbox — {cropText}";
     }
 
@@ -304,6 +346,9 @@ public partial class EditorWindow : Window
                 case Key.Y: _annotator.Redo(); e.Handled = true; return;
                 case Key.C: CopyToClipboard(); e.Handled = true; return;
                 case Key.S: SaveAs(); e.Handled = true; return;
+                case Key.OemPlus: case Key.Add: ZoomBy(1.25); e.Handled = true; return;
+                case Key.OemMinus: case Key.Subtract: ZoomBy(1 / 1.25); e.Handled = true; return;
+                case Key.D0: case Key.NumPad0: ZoomFit(); e.Handled = true; return;
             }
             return;
         }

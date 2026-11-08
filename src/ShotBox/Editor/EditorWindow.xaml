@@ -5,6 +5,21 @@
         WindowStartupLocation="CenterScreen" Background="#FF1F1F1F"
         FontFamily="{StaticResource AppFont}" UseLayoutRounding="True">
     <Window.Resources>
+        <Style x:Key="Swatch" TargetType="Button">
+            <Setter Property="Width" Value="22"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="Sep" TargetType="Border">
             <Setter Property="Width" Value="1"/>
             <Setter Property="Background" Value="#FF4A4A4A"/>
@@ -38,7 +53,9 @@
 
         <!-- 캔버스 -->
         <Border Grid.Row="2" Background="#FF4F5054" Padding="16">
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+            <!-- 맞춤 모드: 스크롤 막고 Viewbox가 줄인다. 확대 모드(Ctrl+휠/Ctrl++): Viewbox Stretch=None + 스크롤바 -->
+            <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled" Background="Transparent" Focusable="False">
+            <Viewbox x:Name="Fit" Stretch="Uniform" StretchDirection="DownOnly">
                 <!-- Zoom: 모니터 배율의 역수를 걸어 화면에서 1:1 물리 픽셀로 보이게 한다. Viewport 바깥에 두어야 내보내기에 섞이지 않는다. -->
                 <Border x:Name="Zoom" UseLayoutRounding="False" SnapsToDevicePixels="False">
                     <Grid x:Name="Stage" HorizontalAlignment="Left" VerticalAlignment="Top">
@@ -52,6 +69,7 @@
                     </Grid>
                 </Border>
             </Viewbox>
+            </ScrollViewer>
         </Border>
 
         <!-- 섬네일 스트립 -->

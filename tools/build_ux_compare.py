@@ -54,12 +54,12 @@ def md_blocks(s):
 
 ICONS = {
     "rect": '<rect x="3" y="5" width="14" height="10" rx="2.5"/>', "line": '<path d="M4 16 L16 4"/>', "arrow": '<path d="M4 16 L15 5 M9 5 h6 v6"/>',
-    "text": '<path d="M5 5 h10 M10 5 v10 M8 15 h4"/>', "mosaic": '<path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h5v5h-5zM8 8h4v4H8z"/>',
+    "text": '<path d="M5 5 h10 M10 5 v10 M8 15 h4"/>', "mosaic": '<rect x="2.5" y="2.5" width="15" height="15" rx="1.5"/><path d="M2.5 7.5h15M2.5 12.5h15M7.5 2.5v15M12.5 2.5v15" stroke-width="1"/><path d="M2.5 2.5h5v5h-5zM12.5 2.5h5v5h-5zM7.5 7.5h5v5h-5zM2.5 12.5h5v5h-5zM12.5 12.5h5v5h-5z" fill="currentColor" stroke="none" opacity=".55"/>',
     "number": '<circle cx="10" cy="10" r="7"/><path d="M8.5 8 L10.5 6.5 V13.5"/>', "crop": '<path d="M6 2v12h12 M2 6h12v12"/>',
     "undo": '<path d="M8 5 L4 9 L8 13 M4 9 h8 a4 4 0 0 1 0 8 h-2"/>', "redo": '<path d="M12 5 L16 9 L12 13 M16 9 h-8 a4 4 0 0 0 0 8 h2"/>',
     "trash": '<path d="M4 6h12 M8 6V4h4v2 M6 6l1 11h6l1-11"/>', "chev": '<path d="M6 8 l4 4 4-4"/>', "save": '<path d="M4 3h9l3 3v11H4z M7 3v5h6V3 M7 16v-5h6v5"/>',
     "copy": '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M3 13V4a1 1 0 0 1 1-1h9"/>', "help": '<circle cx="10" cy="10" r="7.5"/><path d="M8 8a2 2 0 1 1 3 1.7c-.8.5-1 1-1 1.8 M10 14.5v.1"/>',
-    "panel": '<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12"/>', "zoom": '<circle cx="9" cy="9" r="5.5"/><path d="M13 13 l4 4"/>', "clock": '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
+    "panel": '<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M12 4v12"/>', "zoom": '<circle cx="9" cy="9" r="5.5"/><path d="M13 13 l4 4"/>', "gear": '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/>', "left": '<path d="M12 5 l-5 5 5 5"/>', "right": '<path d="M8 5 l5 5-5 5"/>', "clock": '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l3 2"/>',
 }
 def ico(n, s=20, sw=1.5): return f'<svg width="{s}" height="{s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round">{ICONS[n]}</svg>'
 TOOLS = [("rect", "둥근사각형", "R"), ("line", "선", "L"), ("arrow", "화살표", "A"), ("text", "텍스트", "T"), ("mosaic", "모자이크", "M"), ("number", "번호", "N"), ("crop", "크롭", "C")]
@@ -80,11 +80,11 @@ def plan_a():
     return f'''
 <div class="win wina">
   <div class="atitle"><span class="appico"></span><span>shotbox — 1000×600</span><span class="wbtns">—&nbsp;&nbsp;▢&nbsp;&nbsp;✕</span></div>
-  <div class="atb"><div class="l">{tools}<span class="asep"></span><button class="ab w"><span class="dot" style="background:#FF3B30"></span>{ico("chev",14)}</button><button class="ab w"><svg width="26" height="14"><path d="M2 7H24" stroke="#ddd" stroke-width="4" stroke-linecap="round"/></svg>{ico("chev",14)}</button><span class="asep"></span><button class="ab">{ico("undo")}<span class="ak">⌃Z</span></button><button class="ab dis">{ico("redo")}<span class="ak">⌃Y</span></button></div>
-  <div class="r"><button class="ab w sz">{ico("zoom",16)} 1000×600 · 100% {ico("chev",14)}</button><button class="abtn2">{ico("save",18)} 저장 {ico("chev",14)}<span class="ak2">⌃S</span></button><button class="abtn1">{ico("copy",18)} 복사 후 닫기 <span class="kb">⏎</span></button></div></div>
+  <div class="atb"><div class="l">{tools}<span class="asep"></span><button class="ab w"><span class="dot" style="background:#FF3B30"></span>{ico("chev",14)}</button><button class="ab w"><svg width="26" height="14"><path d="M2 7H24" stroke="#ddd" stroke-width="4" stroke-linecap="round"/></svg>{ico("chev",14)}</button></div>
+  <div class="r"><button class="abtn2">{ico("copy",18)} 복사<span class="ak2">⌃C</span></button><button class="abtn2">{ico("save",18)} 저장<span class="ak2">⌃S</span></button><button class="abtn2">{ico("gear",18)} 설정</button></div></div>
   <div class="acanvas">{imgcard(740, radius=6)}</div>
-  <div class="adrawer">{ico("chev",14)} 최근 캡처 <b>12</b> <span class="kb">Ctrl+H</span></div>
-  <div class="astatus"><span>둥근사각형</span><span class="sh">드래그로 그리기 · 요소 클릭=선택 · Ctrl+드래그=그 위에 새로</span>{ico("help",14)}</div>
+  <div class="astrip"><span class="arr">{ico("left",14)}</span>{thumbs_row(10,"ath")}<span class="arr">{ico("right",14)}</span></div>
+  <div class="astatus"><span>1000×600 · 100%</span><span>둥근사각형</span><span class="sh">요소 클릭=선택 · Ctrl+드래그=새로 · 휠 굵기 · Ctrl+휠 배율 · 우클릭 색</span>{ico("help",14)}</div>
 </div>'''
 
 # ── 안 B: 라이트 글래스 (macOS 밝은 툴바 + 네이버 구조) ──
@@ -97,14 +97,12 @@ def plan_b():
   <div class="btb">
     <div class="bseg">{tools}</div>
     <div class="bgrp"><div class="brow">{pal}</div><div class="brow">{"".join(f'<span class="btk{" cur" if v==4 else ""}"><i style="height:{v}px"></i></span>' for v in (2,4,6))}<span class="bhint">휠 · 우클릭</span></div></div>
-    <div class="bseg2"><button class="bi2">{ico("undo",18)}<span class="bk">⌃Z</span></button><button class="bi2 dis">{ico("redo",18)}<span class="bk">⌃Y</span></button></div>
     <div class="bmid"></div>
-    <button class="bpill">{ico("zoom",16)} 1000×600 · 100%</button><button class="bpill">{ico("save",16)} 저장<span class="bk3">⌃S</span></button>
-    <button class="bprimary">{ico("copy",16)} 복사 후 닫기<span class="bk4">⏎</span></button>
+    <button class="bpill">{ico("copy",16)} 복사<span class="bk3">⌃C</span></button><button class="bpill">{ico("save",16)} 저장<span class="bk3">⌃S</span></button><button class="bpill">{ico("gear",16)} 설정</button>
   </div>
   <div class="bcanvas">{imgcard(740, radius=10)}</div>
-  <div class="bstrip"><span class="bstl">최근 캡처 <b>12</b> <span class="bk3">Ctrl+H</span></span>{thumbs_row(9,"bth")}</div>
-  <div class="bstatus"><span>둥근사각형 · 그린 요소 클릭=선택 · Ctrl+드래그=새로</span><span class="bz">− ━━━●━━━ + 100%</span></div>
+  <div class="bstrip"><span class="barr">{ico("left",16)}</span>{thumbs_row(9,"bth")}<span class="barr">{ico("right",16)}</span></div>
+  <div class="bstatus"><span>1000×600 · 100%</span><span>둥근사각형 · 요소 클릭=선택 · Ctrl+드래그=새로 · 휠 굵기 · Ctrl+휠 배율</span></div>
 </div>'''
 
 # ── 안 C: 작업대형 (좌측 레일 + 우측 인스펙터) ──
@@ -115,19 +113,20 @@ def plan_c():
     return f'''
 <div class="win winc">
   <div class="ctitle"><span class="appico"></span><span>shotbox — 1000×600</span><span class="wbtns">—&nbsp;&nbsp;▢&nbsp;&nbsp;✕</span></div>
-  <div class="ccmd"><button class="ctb">{ico("zoom",16)} 1000×600 · 100% {ico("chev",14)}</button><span class="cmid"></span><button class="ctb">{ico("panel",16)} 속성 <span class="ck2">F4</span></button><button class="ctb">{ico("save",16)} 저장 <span class="ck2">⌃S</span></button><button class="cprimary">{ico("copy",16)} 복사 후 닫기 <span class="kb">⏎</span></button></div>
+  <div class="ccmd"><span class="cmid"></span><button class="ctb">{ico("panel",16)} 속성 <span class="ck2">F4</span></button><button class="ctb">{ico("copy",16)} 복사 <span class="ck2">⌃C</span></button><button class="ctb">{ico("save",16)} 저장 <span class="ck2">⌃S</span></button><button class="ctb">{ico("gear",16)} 설정</button></div>
   <div class="cbody">
-    <div class="crail">{tools}<div class="cfill"></div><button class="ct">{ico("undo",22)}<span class="ck">⌃Z</span></button><button class="ct dis">{ico("redo",22)}<span class="ck">⌃Y</span></button></div>
+    <div class="crail">{tools}</div>
     <div class="ccanvas">{imgcard(620, sel=True)}</div>
     <div class="cpanel">
       <div class="csec"><div class="ch">선택: 둥근사각형</div><div class="cinfo">위치 248, 96 · 크기 470×236</div><button class="cdel">{ico("trash",14)} 삭제 <span class="ck2">Del</span></button></div>
       <div class="csec"><div class="ch">색 <span class="chk">우클릭</span></div><div class="cpal">{pal}</div></div>
       <div class="csec"><div class="ch">굵기 <span class="chk">휠</span></div><div class="cthick">{"".join(f'<span class="ctk{" cur" if v==4 else ""}"><i style="height:{v}px"></i>{v}</span>' for v in (2,4,6))}</div></div>
       <div class="csec"><div class="ch">텍스트</div><div class="cinfo">글자 크기 <b>24</b> <span class="caz">A−</span><span class="caz">A+</span></div></div>
-      <div class="csec grow"><div class="ch">최근 캡처 <span class="chk">12 · Ctrl+H</span></div><div class="cthumbs">{thumbs}</div></div>
+      <div class="csec grow"></div>
     </div>
   </div>
-  <div class="cstatus"><span>드래그 이동 · 핸들 크기 · Delete 삭제 · Esc 해제</span>{ico("help",14)}</div>
+  <div class="cstrip"><span class="carr">{ico("left",14)}</span>{thumbs_row(10,"cth2")}<span class="carr">{ico("right",14)}</span></div>
+  <div class="cstatus"><span>1000×600 · 100%</span><span>드래그 이동 · 핸들 크기 · Delete 삭제 · Esc 해제</span>{ico("help",14)}</div>
 </div>'''
 
 # ── 안 D: 플로팅 팔레트 (캔버스 전면 + 떠 있는 캡슐들) ──
@@ -139,11 +138,11 @@ def plan_d():
   <div class="dtitle">{TRAFFIC}<span>shotbox — 1000×600</span></div>
   <div class="dcanvas">
     {imgcard(820, radius=10)}
-    <div class="dpalette">{tools}<div class="dsep"></div><button class="dt">{ico("undo",20)}<span class="dk">⌃Z</span></button><button class="dt dis">{ico("redo",20)}<span class="dk">⌃Y</span></button></div>
+    <div class="dpalette">{tools}</div>
     <div class="dstyle"><span class="dsl">색</span>{pal}<span class="dsep2"></span><span class="dsl">굵기</span>{"".join(f'<span class="dtk{" cur" if v==4 else ""}"><i style="height:{v}px"></i></span>' for v in (2,4,6))}<span class="dhint">휠 · 우클릭</span></div>
-    <div class="dactions"><button class="dpill">{ico("zoom",15)} 1000×600 · 100%</button><button class="dpill">{ico("save",15)} 저장<span class="dk2">⌃S</span></button><button class="dprimary">{ico("copy",15)} 복사 후 닫기<span class="dk3">⏎</span></button></div>
-    <div class="dtray"><span class="dtl">{ico("clock",14)} 최근 12</span>{thumbs_row(7,"dth")}<span class="dk2">Ctrl+H</span></div>
-    <div class="dstatus">둥근사각형 · 요소 클릭=선택 · Ctrl+드래그=새로 그리기 <span class="dq">?</span></div>
+    <div class="dactions"><button class="dpill">{ico("copy",15)} 복사<span class="dk2">⌃C</span></button><button class="dpill">{ico("save",15)} 저장<span class="dk2">⌃S</span></button><button class="dpill">{ico("gear",15)} 설정</button></div>
+    <div class="dtray"><span class="darr">{ico("left",14)}</span>{thumbs_row(8,"dth")}<span class="darr">{ico("right",14)}</span></div>
+    <div class="dstatus"><span class="dres">1000×600 · 100%</span>둥근사각형 · 요소 클릭=선택 · Ctrl+드래그=새로 · Ctrl+휠 배율 <span class="dq">?</span></div>
   </div>
 </div>'''
 
@@ -154,11 +153,11 @@ def plan_e():
     return f'''
 <div class="win wine">
   <div class="eunified">
-    <div class="erow1">{TRAFFIC}<span class="ettl">shotbox</span><span class="esub">1000×600 · 100%</span><span class="emid"></span><button class="epill">{ico("save",15)} 저장<span class="ek2">⌃S</span></button><button class="eprimary">{ico("copy",15)} 복사 후 닫기<span class="ek3">⏎</span></button></div>
-    <div class="erow2"><div class="eseg">{tools}</div><div class="eseg small"><button class="et">{ico("undo",19)}<span class="ek">⌃Z</span></button><button class="et dis">{ico("redo",19)}<span class="ek">⌃Y</span></button></div><span class="emid"></span><div class="estyle"><span class="ecur" style="background:#FF3B30"></span>{pal}<span class="esep"></span>{"".join(f'<span class="etk{" cur" if v==4 else ""}"><i style="height:{v}px"></i></span>' for v in (2,4,6))}</div></div>
+    <div class="erow1">{TRAFFIC}<span class="ettl">shotbox</span><span class="esub">1000×600 · 100%</span><span class="emid"></span><button class="epill">{ico("copy",15)} 복사<span class="ek2">⌃C</span></button><button class="epill">{ico("save",15)} 저장<span class="ek2">⌃S</span></button><button class="epill">{ico("gear",15)} 설정</button></div>
+    <div class="erow2"><div class="eseg">{tools}</div><span class="emid"></span><div class="estyle"><span class="ecur" style="background:#FF3B30"></span>{pal}<span class="esep"></span>{"".join(f'<span class="etk{" cur" if v==4 else ""}"><i style="height:{v}px"></i></span>' for v in (2,4,6))}</div></div>
   </div>
   <div class="ecanvas">{imgcard(760, radius=12)}</div>
-  <div class="equick"><span class="eql">Quick Access</span>{thumbs_row(8,"eth")}<span class="ek2">Ctrl+H</span><span class="emid"></span><span class="ehint">둥근사각형 · 요소 클릭=선택</span></div>
+  <div class="equick"><span class="earr">{ico("left",14)}</span>{thumbs_row(9,"eth")}<span class="earr">{ico("right",14)}</span><span class="emid"></span><span class="ehint">둥근사각형 · 요소 클릭=선택 · Ctrl+휠 배율</span></div>
 </div>'''
 
 codex_md = os.path.join(CODEX, "codex_proposal.md"); codex_png = os.path.join(CODEX, "codex_mockup.png")
@@ -179,72 +178,72 @@ img.shot{{width:100%;border:1px solid #ddd;border-radius:4px}}pre{{background:#1
 .win{{width:1100px;border-radius:12px;overflow:hidden;font-family:'Segoe UI Variable','Segoe UI','Malgun Gothic',sans-serif;font-size:12px;position:relative;box-shadow:0 24px 60px rgba(0,0,0,.35);margin:10px 0;border:1px solid rgba(0,0,0,.25)}}
 .imgbox{{position:relative;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}}.imgbox img{{display:block;width:100%}}.anno{{position:absolute;inset:0;width:100%;height:100%}}
 .tl{{display:inline-flex;gap:7px;margin-right:12px}}.tl i{{width:12px;height:12px;border-radius:50%;display:inline-block}}
-.appico{{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#1e5bd8,#0f2f73);display:inline-block}}.wbtns{{margin-left:auto;color:#999;letter-spacing:2px}}.kb{{background:rgba(255,255,255,.18);border-radius:3px;padding:0 5px;font-size:11px;font-family:'Segoe UI'}}.dot{{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid #fff3}}
+.appico{{width:16px;height:16px;border-radius:4px;background:linear-gradient(135deg,#1e5bd8,#0f2f73);display:inline-block}}.wbtns{{margin-left:auto;color:#999;letter-spacing:2px}}.kb{{background:rgba(255,255,255,.18);border-radius:3px;padding:0 5px;font-size:11px;font-family:'Segoe UI'}}.dot{{width:16px;height:16px;border-radius:4px;display:inline-block;border:2px solid #fff3}}
 /* A */
 .wina{{background:#202020;color:#e6e6e6}}.atitle{{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;color:#cfcfcf}}
 .atb{{height:44px;display:flex;align-items:center;padding:0 12px;background:#2b2b2b;border-bottom:1px solid #3a3a3a}}.atb .l,.atb .r{{display:flex;align-items:center;gap:2px}}.atb .r{{margin-left:auto}}.asep{{width:1px;height:24px;background:#3a3a3a;margin:0 8px}}
-.ab{{position:relative;width:36px;height:36px;border:0;border-radius:6px;background:transparent;color:#e6e6e6;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer}}.ab.w{{width:auto;padding:0 8px}}.ab.on{{background:rgba(45,125,255,.15);color:#5c9bff}}.ab.dis{{opacity:.4}}.ab.sz{{color:#bdbdbd;font-size:12px;margin-right:6px}}
+.ab{{position:relative;width:36px;height:36px;border:0;border-radius:6px;background:transparent;color:#e6e6e6;display:flex;align-items:center;justify-content:center;gap:3px;cursor:pointer}}.ab>svg:first-child{{margin:0 5px 5px 0}}.ab.w>svg:first-child{{margin:0}}.ab.w{{width:auto;padding:0 8px}}.ab.on{{background:rgba(45,125,255,.15);color:#5c9bff}}.ab.dis{{opacity:.4}}.ab.sz{{color:#bdbdbd;font-size:12px;margin-right:6px}}
 .ak{{position:absolute;right:3px;bottom:1px;font-size:11px;color:#b0b0b0;font-family:'Segoe UI'}}.ab.on .ak{{color:#5c9bff}}.ak2{{font-size:11px;color:#b0b0b0;margin-left:4px}}
 .abtn1{{height:32px;border:0;border-radius:6px;background:#1A5FD0;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px;margin-left:6px}}.abtn2{{height:32px;border:1px solid #4a4a4a;border-radius:6px;background:#333;color:#e6e6e6;font:inherit;font-size:12.5px;padding:0 10px;display:flex;align-items:center;gap:4px}}
-.acanvas{{height:470px;background:{CANVAS};display:flex;align-items:center;justify-content:center;overflow:hidden}}.adrawer{{height:24px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#262626;border-top:1px solid #3a3a3a;color:#bdbdbd}}.adrawer svg{{transform:rotate(180deg)}}.astatus{{height:24px;display:flex;align-items:center;gap:14px;padding:0 12px;background:#232323;border-top:1px solid #3a3a3a;color:#bdbdbd}}.sh{{margin-left:auto;color:#9a9a9a}}
+.acanvas{{height:430px;background:{CANVAS};display:flex;align-items:center;justify-content:center;overflow:hidden}}.astrip{{height:74px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#262626;border-top:1px solid #3a3a3a}}.ath{{width:84px;height:54px;border-radius:5px;flex:none}}.ath.cur{{box-shadow:0 0 0 2px #262626,0 0 0 4px #2D7DFF}}.arr{{color:#9a9a9a;display:flex;padding:0 2px}}.astatus{{height:24px;display:flex;align-items:center;gap:14px;padding:0 12px;background:#232323;border-top:1px solid #3a3a3a;color:#bdbdbd}}.sh{{margin-left:auto;color:#9a9a9a}}
 /* B 라이트 글래스 */
 .winb{{background:#ECEDEF;color:#1d1d1f;width:1200px}}.winb button{{white-space:nowrap}}.btitle{{height:30px;display:flex;align-items:center;padding:0 12px;background:linear-gradient(#F7F7F8,#ECEDEF);font-size:12px;color:#555}}.bt-title{{font-weight:600;color:#333}}
 .btb{{height:70px;display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 12px;background:rgba(246,246,248,.92);border-bottom:1px solid #d9d9dc;backdrop-filter:blur(12px)}}
-.bseg{{display:flex;gap:2px;background:#dfe0e4;border-radius:10px;padding:3px}}.bt{{position:relative;width:64px;height:52px;white-space:nowrap;padding-bottom:6px;border:0;border-radius:8px;background:transparent;color:#333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit}}.bt.on{{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);color:#0a60d8}}.bl{{font-size:10.5px;letter-spacing:-.2px}}.bk{{position:absolute;right:4px;bottom:0;font-size:10px;color:#6b6b70;font-family:'Segoe UI'}}.bt.on .bk{{color:#0a60d8}}
-.bgrp{{display:flex;flex-direction:column;gap:6px}}.brow{{display:flex;gap:5px;align-items:center}}.bsw{{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);display:inline-block}}.bsw.cur{{box-shadow:0 0 0 2px #fff,0 0 0 4px #0a60d8}}.btk{{width:30px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center}}.btk i{{display:block;width:18px;background:#333;border-radius:2px}}.btk.cur{{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}}.bhint{{display:none}}
+.bseg{{display:flex;gap:2px;background:#dfe0e4;border-radius:10px;padding:3px}}.bt{{position:relative;width:64px;height:52px;white-space:nowrap;padding:0 8px 8px 0;border:0;border-radius:8px;background:transparent;color:#333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;font:inherit}}.bt.on{{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);color:#0a60d8}}.bl{{font-size:10.5px;letter-spacing:-.2px}}.bk{{position:absolute;right:4px;bottom:0;font-size:10px;color:#6b6b70;font-family:'Segoe UI'}}.bt.on .bk{{color:#0a60d8}}
+.bgrp{{display:flex;flex-direction:column;gap:6px}}.brow{{display:flex;gap:5px;align-items:center}}.bsw{{width:18px;height:18px;border-radius:5px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);display:inline-block}}.bsw.cur{{box-shadow:0 0 0 2px #fff,0 0 0 4px #0a60d8}}.btk{{width:30px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center}}.btk i{{display:block;width:18px;background:#333;border-radius:2px}}.btk.cur{{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}}.bhint{{display:none}}
 .bseg2{{display:flex;gap:2px;background:#dfe0e4;border-radius:10px;padding:3px}}.bi2{{position:relative;width:40px;height:34px;border:0;border-radius:8px;background:transparent;color:#333;display:flex;align-items:center;justify-content:center}}.bi2.dis{{opacity:.35}}.bi2 .bk{{right:3px;bottom:1px}}
 .bmid{{flex:1}}.bpill{{height:32px;border:1px solid #d0d0d5;border-radius:16px;background:#fff;color:#333;font:inherit;font-size:11.5px;padding:0 10px;display:flex;align-items:center;gap:5px}}.bk3{{font-size:10.5px;color:#6b6b70;margin-left:4px;font-family:'Segoe UI'}}
 .bprimary{{height:32px;border:0;border-radius:16px;background:linear-gradient(#2f7cf6,#0a60d8);color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 14px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 3px rgba(10,96,216,.4)}}.bk4{{background:rgba(255,255,255,.22);border-radius:8px;padding:0 6px;font-size:11px;margin-left:2px}}
 .bcanvas{{height:440px;background:{CANVAS};display:flex;align-items:center;justify-content:center;overflow:hidden}}
-.bstrip{{height:76px;background:#F3F3F5;border-top:1px solid #d9d9dc;display:flex;align-items:center;gap:8px;padding:0 12px}}.bstl{{font-size:11.5px;color:#555;margin-right:4px;white-space:nowrap}}.bth{{width:84px;height:54px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.2)}}.bth.cur{{box-shadow:0 0 0 2px #fff,0 0 0 4px #0a60d8}}
+.bstrip{{height:76px;background:#F3F3F5;border-top:1px solid #d9d9dc;display:flex;align-items:center;gap:8px;padding:0 12px}}.barr{{color:#777;display:flex;padding:0 2px}}.bth{{width:84px;height:54px;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.2)}}.bth.cur{{box-shadow:0 0 0 2px #fff,0 0 0 4px #0a60d8}}
 .bstatus{{height:26px;display:flex;align-items:center;padding:0 12px;background:#ECEDEF;color:#555;font-size:11.5px;gap:14px;border-top:1px solid #d9d9dc}}.bz{{margin-left:auto;letter-spacing:1px}}
 /* C */
 .winc{{background:#202020;color:#e6e6e6}}.ctitle{{height:32px;display:flex;align-items:center;gap:8px;padding:0 12px;color:#cfcfcf}}
 .ccmd{{height:40px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#2b2b2b;border-bottom:1px solid #3a3a3a}}.cmid{{flex:1}}.ctb{{height:30px;border:1px solid #4a4a4a;border-radius:6px;background:#333;color:#e6e6e6;font:inherit;font-size:12px;padding:0 10px;display:flex;align-items:center;gap:5px}}.ck2{{font-size:11px;color:#b0b0b0;font-family:'Segoe UI'}}
 .cprimary{{height:30px;border:0;border-radius:6px;background:#1A5FD0;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px;margin-left:6px}}
-.cbody{{display:flex;height:500px}}.crail{{width:52px;background:#2b2b2b;border-right:1px solid #3a3a3a;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}}.cfill{{flex:1}}
-.ct{{position:relative;width:42px;height:42px;border:0;border-radius:8px;background:transparent;color:#e6e6e6;display:flex;align-items:center;justify-content:center}}.ct.on{{background:rgba(45,125,255,.15);color:#5c9bff}}.ct.dis{{opacity:.4}}.ck{{position:absolute;right:4px;bottom:2px;font-size:11px;color:#b0b0b0;font-family:'Segoe UI'}}.ct.on .ck{{color:#5c9bff}}
+.cbody{{display:flex;height:430px}}.cstrip{{height:74px;display:flex;align-items:center;gap:6px;padding:0 10px;background:#262626;border-top:1px solid #3a3a3a}}.cth2{{width:84px;height:54px;border-radius:5px;flex:none}}.cth2.cur{{box-shadow:0 0 0 2px #262626,0 0 0 4px #2D7DFF}}.carr{{color:#9a9a9a;display:flex}}.crail{{width:52px;background:#2b2b2b;border-right:1px solid #3a3a3a;display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px}}.cfill{{flex:1}}
+.ct{{position:relative;width:42px;height:42px;border:0;border-radius:8px;background:transparent;color:#e6e6e6;display:flex;align-items:center;justify-content:center}}.ct>svg{{margin:0 6px 6px 0}}.ct.on{{background:rgba(45,125,255,.15);color:#5c9bff}}.ct.dis{{opacity:.4}}.ck{{position:absolute;right:4px;bottom:2px;font-size:11px;color:#b0b0b0;font-family:'Segoe UI'}}.ct.on .ck{{color:#5c9bff}}
 .ccanvas{{flex:1;background:{CANVAS};display:flex;align-items:center;justify-content:center;overflow:hidden}}
 .cpanel{{width:232px;background:#262626;border-left:1px solid #3a3a3a;display:flex;flex-direction:column;overflow:hidden}}.csec{{padding:10px 12px;border-bottom:1px solid #3a3a3a}}.csec.grow{{flex:1}}.ch{{font-size:12px;color:#e6e6e6;font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}}.chk{{font-weight:400;color:#b0b0b0;font-size:11px;font-family:'Segoe UI'}}.cinfo{{font-size:11.5px;color:#9a9a9a;display:flex;align-items:center;gap:6px}}
 .cdel{{margin-top:8px;height:26px;border:1px solid #4a4a4a;border-radius:6px;background:#333;color:#ffb4ae;font:inherit;font-size:11.5px;padding:0 8px;display:flex;align-items:center;gap:5px}}
-.cpal{{display:grid;grid-template-columns:repeat(8,22px);gap:4px}}.csw{{width:22px;height:22px;border-radius:50%;border:2px solid transparent;display:inline-block}}.csw.cur{{border-color:#fff}}
+.cpal{{display:grid;grid-template-columns:repeat(8,22px);gap:4px}}.csw{{width:22px;height:22px;border-radius:5px;border:2px solid transparent;display:inline-block}}.csw.cur{{border-color:#fff}}
 .cthick{{display:flex;gap:6px}}.ctk{{flex:1;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;color:#ddd;background:#303030}}.ctk i{{display:block;width:22px;background:#ddd;border-radius:2px}}.ctk.cur{{background:rgba(45,125,255,.15);color:#5c9bff}}.ctk.cur i{{background:#5c9bff}}.caz{{padding:2px 6px;border-radius:4px;background:#333;color:#e6e6e6;font-weight:600}}
 .cthumbs{{display:flex;flex-direction:column;gap:6px}}.cth{{display:flex;gap:8px;align-items:center}}.cthi{{width:72px;height:44px;border-radius:5px;border:2px solid transparent}}.cth.cur .cthi{{border-color:#2D7DFF}}.ctht{{font-size:11.5px;color:#cfcfcf;line-height:1.3}}.ctht span{{color:#8a8a8a}}
-.cstatus{{height:24px;display:flex;align-items:center;gap:14px;padding:0 12px;background:#232323;border-top:1px solid #3a3a3a;color:#9a9a9a;font-size:12px}}.cstatus svg{{margin-left:auto}}
+.cstatus{{height:24px;display:flex;align-items:center;gap:18px;padding:0 12px;background:#232323;border-top:1px solid #3a3a3a;color:#9a9a9a;font-size:12px}}.cstatus svg{{margin-left:auto}}
 /* D 플로팅 팔레트 */
 .wind{{background:{CANVAS};color:#f0f0f2}}.dtitle{{height:34px;display:flex;align-items:center;padding:0 14px;background:rgba(40,41,44,.85);color:#ddd;font-size:12px;backdrop-filter:blur(10px)}}
 .dcanvas{{height:600px;position:relative;display:flex;align-items:center;justify-content:center;padding-left:40px}}
 .dpalette{{position:absolute;left:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:6px;border-radius:14px;background:rgba(32,33,36,.82);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}}
-.dt{{position:relative;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#f0f0f2;display:flex;align-items:center;justify-content:center}}.dt.on{{background:#2D7DFF;color:#fff;box-shadow:0 2px 8px rgba(45,125,255,.5)}}.dt.dis{{opacity:.35}}.dk{{position:absolute;right:4px;bottom:2px;font-size:10.5px;color:#c9c9cc;font-family:'Segoe UI'}}.dt.on .dk{{color:#fff}}.dsep{{height:1px;background:rgba(255,255,255,.12);margin:4px 6px}}
-.dstyle{{position:absolute;left:50%;transform:translateX(-50%);top:14px;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(32,33,36,.82);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}}.dsl{{font-size:11px;color:#c9c9cc;margin-right:2px}}.dsw{{width:18px;height:18px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}}.dsw.cur{{box-shadow:0 0 0 2px #202124,0 0 0 4px #fff}}.dsep2{{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 6px}}.dtk{{width:28px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center}}.dtk i{{display:block;width:16px;background:#eee;border-radius:2px}}.dtk.cur{{background:#2D7DFF}}.dhint{{font-size:10.5px;color:#9a9a9e;margin-left:4px}}
+.dt{{position:relative;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:#f0f0f2;display:flex;align-items:center;justify-content:center}}.dt>svg{{margin:0 6px 6px 0}}.dt.on{{background:#2D7DFF;color:#fff;box-shadow:0 2px 8px rgba(45,125,255,.5)}}.dt.dis{{opacity:.35}}.dk{{position:absolute;right:4px;bottom:2px;font-size:10.5px;color:#c9c9cc;font-family:'Segoe UI'}}.dt.on .dk{{color:#fff}}.dsep{{height:1px;background:rgba(255,255,255,.12);margin:4px 6px}}
+.dstyle{{position:absolute;left:50%;transform:translateX(-50%);top:14px;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(32,33,36,.82);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}}.dsl{{font-size:11px;color:#c9c9cc;margin-right:2px}}.dsw{{width:18px;height:18px;border-radius:5px;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}}.dsw.cur{{box-shadow:0 0 0 2px #202124,0 0 0 4px #fff}}.dsep2{{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 6px}}.dtk{{width:28px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center}}.dtk i{{display:block;width:16px;background:#eee;border-radius:2px}}.dtk.cur{{background:#2D7DFF}}.dhint{{font-size:10.5px;color:#9a9a9e;margin-left:4px}}
 .dactions{{position:absolute;right:16px;top:14px;display:flex;gap:6px}}.dpill{{height:32px;border:0;border-radius:999px;background:rgba(32,33,36,.82);backdrop-filter:blur(14px);color:#f0f0f2;font:inherit;font-size:12px;padding:0 12px;display:flex;align-items:center;gap:5px;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08)}}.dk2{{font-size:10.5px;color:#c9c9cc;margin-left:3px;font-family:'Segoe UI'}}
 .dprimary{{height:32px;border:0;border-radius:999px;background:linear-gradient(#3b8bff,#1a5fd0);color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 14px;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(26,95,208,.5)}}.dk3{{background:rgba(255,255,255,.22);border-radius:8px;padding:0 6px;font-size:11px;margin-left:2px}}
 .dtray{{position:absolute;left:50%;transform:translateX(-50%);bottom:40px;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:rgba(32,33,36,.82);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}}.dtl{{font-size:11px;color:#c9c9cc;display:flex;align-items:center;gap:4px;margin-right:4px}}.dth{{width:64px;height:40px;border-radius:6px}}.dth.cur{{box-shadow:0 0 0 2px #202124,0 0 0 4px #2D7DFF}}
-.dstatus{{position:absolute;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(32,33,36,.6);color:#c9c9cc;font-size:11.5px}}.dq{{border:1px solid #777;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:10px}}
+.darr{{color:#c9c9cc;display:flex}}.dres{{position:absolute;left:14px;color:#e6e6e6}}.dstatus{{position:absolute;left:0;right:0;bottom:0;height:24px;display:flex;align-items:center;justify-content:center;gap:10px;background:rgba(32,33,36,.6);color:#c9c9cc;font-size:11.5px}}.dq{{border:1px solid #777;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:10px}}
 /* E 통합 툴바 */
 .wine{{background:#1f2023;color:#f0f0f2}}.eunified{{background:linear-gradient(#34353a,#2a2b2f);border-bottom:1px solid #121214;box-shadow:0 1px 0 rgba(255,255,255,.06) inset}}
 .erow1{{height:40px;display:flex;align-items:center;padding:0 14px;gap:8px}}.ettl{{font-weight:600;font-size:13px}}.esub{{color:#9a9a9e;font-size:11.5px;margin-left:6px}}.emid{{flex:1}}
 .epill{{height:28px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(255,255,255,.07);color:#f0f0f2;font:inherit;font-size:12px;padding:0 10px;display:flex;align-items:center;gap:5px}}.ek2{{font-size:10.5px;color:#c9c9cc;margin-left:4px;font-family:'Segoe UI'}}
 .eprimary{{height:28px;border:0;border-radius:8px;background:linear-gradient(#3b8bff,#1a5fd0);color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 12px;display:flex;align-items:center;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.4)}}.ek3{{background:rgba(255,255,255,.22);border-radius:6px;padding:0 5px;font-size:11px;margin-left:2px}}
 .erow2{{height:46px;display:flex;align-items:center;padding:0 14px 6px;gap:10px}}.eseg{{display:flex;gap:1px;background:rgba(0,0,0,.35);border-radius:9px;padding:2px}}.eseg.small .et{{width:36px}}
-.et{{position:relative;width:44px;height:34px;border:0;border-radius:7px;background:transparent;color:#f0f0f2;display:flex;align-items:center;justify-content:center}}.et.on{{background:rgba(255,255,255,.14);box-shadow:0 1px 2px rgba(0,0,0,.4)}}.et.dis{{opacity:.35}}.ek{{position:absolute;right:4px;bottom:1px;font-size:10.5px;color:#c9c9cc;font-family:'Segoe UI'}}
-.estyle{{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.35);border-radius:9px;padding:5px 10px}}.ecur{{width:22px;height:22px;border-radius:7px;display:inline-block;margin-right:4px;box-shadow:0 0 0 1px rgba(255,255,255,.3)}}.esw{{width:16px;height:16px;border-radius:50%;display:inline-block}}.esw.cur{{box-shadow:0 0 0 2px #2a2b2f,0 0 0 3px #fff}}.esep{{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 4px}}.etk{{width:26px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center}}.etk i{{display:block;width:14px;background:#eee;border-radius:2px}}.etk.cur{{background:rgba(255,255,255,.18)}}
+.et{{position:relative;width:44px;height:34px;border:0;border-radius:7px;background:transparent;color:#f0f0f2;display:flex;align-items:center;justify-content:center}}.et>svg{{margin:0 8px 6px 0}}.et.on{{background:rgba(255,255,255,.14);box-shadow:0 1px 2px rgba(0,0,0,.4)}}.et.dis{{opacity:.35}}.ek{{position:absolute;right:4px;bottom:1px;font-size:10.5px;color:#c9c9cc;font-family:'Segoe UI'}}
+.estyle{{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.35);border-radius:9px;padding:5px 10px}}.ecur{{width:22px;height:22px;border-radius:7px;display:inline-block;margin-right:4px;box-shadow:0 0 0 1px rgba(255,255,255,.3)}}.esw{{width:16px;height:16px;border-radius:5px;display:inline-block}}.esw.cur{{box-shadow:0 0 0 2px #2a2b2f,0 0 0 3px #fff}}.esep{{width:1px;height:18px;background:rgba(255,255,255,.15);margin:0 4px}}.etk{{width:26px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center}}.etk i{{display:block;width:14px;background:#eee;border-radius:2px}}.etk.cur{{background:rgba(255,255,255,.18)}}
 .ecanvas{{height:456px;background:{CANVAS};display:flex;align-items:center;justify-content:center;overflow:hidden}}
-.equick{{height:70px;background:#26272b;border-top:1px solid #121214;display:flex;align-items:center;gap:8px;padding:0 14px}}.eql{{font-size:11px;color:#9a9a9e;letter-spacing:.3px;text-transform:uppercase;margin-right:4px}}.eth{{width:76px;height:48px;border-radius:7px}}.eth.cur{{box-shadow:0 0 0 2px #26272b,0 0 0 4px #2D7DFF}}.ehint{{font-size:11.5px;color:#9a9a9e}}
+.equick{{height:70px;background:#26272b;border-top:1px solid #121214;display:flex;align-items:center;gap:8px;padding:0 14px}}.earr{{color:#9a9a9e;display:flex}}.eth{{width:76px;height:48px;border-radius:7px}}.eth.cur{{box-shadow:0 0 0 2px #26272b,0 0 0 4px #2D7DFF}}.ehint{{font-size:11.5px;color:#9a9a9e}}
 .cmp td:first-child{{white-space:nowrap;font-weight:600}}.good{{color:#15803d;font-weight:600}}.bad{{color:#b91c1c;font-weight:600}}.mid{{color:#92400e;font-weight:600}}
 """
 js = "function show(i){document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));document.querySelectorAll('.tab').forEach((t,j)=>t.classList.toggle('on',i===j));window.scrollTo(0,0)}"
 
-intro = f"""<p class='lead'>요청: 안 다섯 개, 맥 제품을 연상시킬 정도의 세련됨. 다섯 안 모두 공통 언어를 쓴다. 중간 회색 캔버스(#58595C, 네이버 캡처에서 가져옴, 현재 빌드에 이미 적용), 이미지는 모서리 둥근 카드 + 그림자, 아이콘은 1.5px 선 한 가지 규격, 버튼 모서리 8~10px, 상태는 배경 투명도로만, 단축키는 모든 버튼에 작게 상시. 다른 것은 "구조"다. 안 A·B·C·D·E 순서로 보고 마지막 탭에서 비교한다. Codex가 낸 안은 참고로 별도 탭에 둔다.</p>
+intro = f"""<p class='lead'><b>2026-11-08 사용자 결정 반영판.</b> 되돌리기·다시 버튼 없음(Ctrl+Z/Y만), 배율 선택 UI 없음(Ctrl+휠·Ctrl+/−·Ctrl+0, 해상도·배율은 상태줄에 참고 표시), 상단 동작은 복사·저장·설정 세 개의 보통 버튼(강조색 "복사 후 닫기" 없음, Enter는 그대로), 최근 캡처는 항상 보이고 좌우 스크롤. 모자이크 아이콘은 픽셀 격자로 바꾸고 단축키 글자와 겹치지 않게 아이콘을 밀었다.</p><p class='lead'>요청: 안 다섯 개, 맥 제품을 연상시킬 정도의 세련됨. 다섯 안 모두 공통 언어를 쓴다. 중간 회색 캔버스(#58595C, 네이버 캡처에서 가져옴, 현재 빌드에 이미 적용), 이미지는 모서리 둥근 카드 + 그림자, 아이콘은 1.5px 선 한 가지 규격, 버튼 모서리 8~10px, 상태는 배경 투명도로만, 단축키는 모든 버튼에 작게 상시. 다른 것은 "구조"다. 안 A·B·C·D·E 순서로 보고 마지막 탭에서 비교한다. Codex가 낸 안은 참고로 별도 탭에 둔다.</p>
 <h3>기준이 된 네이버 캡처 화면</h3><img class='shot' src='{naver_img}' alt=''><p class='cap'>사용자 제공. 중간 회색 캔버스 #58595C, 밝은 툴바 #E7E7E7, 하단 필름 스트립 #454954.</p>"""
 
 def plan_tab(title, lead, mock, points):
     return f"<p class='lead'><b>{title}.</b> {lead}</p>{mock}<h4>이 안의 생각</h4><ul>{''.join(f'<li>{p}</li>' for p in points)}</ul>"
 
-tabA = plan_tab("안 A — Fluent 미니멀", "한 줄 아이콘 툴바, 접힘 서랍, 선택 시 요소 위 띠. Windows 11 Fluent 다크. 크로스 검수(21건)를 거친 v2의 구조를 중간 회색 캔버스로 옮겼다. 상세 14상태는 별도 HTML.", plan_a(), [
+tabA = plan_tab("안 A — Fluent 미니멀 (사용자 선호 1)", "한 줄 아이콘 툴바(도구 7 · 색·굵기 · 오른쪽 복사·저장·설정), 아래 최근 캡처 상시 스트립, 선택 시 요소 위 띠. Windows 11 Fluent 다크를 중간 회색 캔버스 위에. 되돌리기·배율 선택 UI는 없고 상태줄에 해상도·배율을 참고로 보인다.", plan_a(), [
     "요소가 가장 적다. 처음 보는 화면에 '뭐가 많다'는 느낌이 없다.",
-    "색·굵기는 미리보기 버튼 + 팝오버(또는 상시 한 줄). 선택 중엔 요소 위 띠.",
-    "약점: 필요할 때 나타나는 것(팝오버·띠·서랍)이 셋이라 처음엔 찾게 된다. 맥 느낌보다는 Windows 11 느낌."])
+    "색·굵기는 미리보기 버튼 + 팝오버(또는 상시 한 줄). 선택 중엔 요소 위 띠. 색 견본은 라운드 사각형.",
+    "약점: 필요할 때 나타나는 것(팝오버·띠)이 있어 처음엔 찾게 된다. 맥 느낌보다는 Windows 11 느낌. 시스템 제목줄이라 구현 위험은 가장 낮다."])
 tabB = plan_tab("안 B — 라이트 글래스", "네이버 캡처의 구조(밝은 툴바에 큰 아이콘+라벨, 아래 필름 스트립)를 macOS Sonoma의 반투명 밝은 툴바·세그먼트 컨트롤·알약 버튼으로 다시 그렸다. 도구 7개는 하나의 세그먼트 안에 들어 있고 선택된 것만 흰 카드로 떠오른다.", plan_b(), [
     "익숙함이 가장 높다. 네이버 캡처를 쓰던 눈에 위치가 같고, 아이콘 아래 라벨이 있어 처음 찾기 쉽다.",
     "밝은 툴바(검정 글자 대비 약 14:1) + 회색 캔버스 + 밝은 스트립. 네이버의 3톤 혼합을 밝은 2톤으로 정리해 맥 '라이트 모드'처럼 보이게 했다.",
@@ -260,7 +259,7 @@ tabD = plan_tab("안 D — 플로팅 팔레트", "창 전체가 캔버스다. �
     "복사 후 닫기가 오른쪽 위에 떠 있어 시선 동선이 짧다. 트레이는 캔버스 아래 끝에 있어 작업을 가리지 않고, Ctrl+H로 숨긴다.",
     "WPF 구현: 캔버스 위 Grid에 반투명 Border들을 겹치면 된다. 블러(backdrop)는 WPF에 없어 반투명 단색(알파 82%)으로 대신한다. 캡슐이 이미지 위를 가릴 때 자동으로 밀어 주는 규칙 하나가 필요.",
     "약점: 큰 이미지에서 캡슐이 그림 위에 겹친다(반투명이라 보이긴 함). 처음엔 '툴바가 어디 있지' 할 수 있어 첫 실행 힌트 한 번. 공수 약 15h."])
-tabE = plan_tab("안 E — 통합 툴바", "제목줄과 툴바를 하나의 높은 바로 합친 macOS '통합 툴바'. 첫 줄은 앱 이름·크기·배율과 오른쪽 저장·복사 후 닫기, 둘째 줄은 도구 세그먼트와 색·굵기 세그먼트. 아래는 CleanShot X의 'Quick Access' 느낌으로 최근 캡처 줄. 캔버스는 큰 둥근 카드 하나.", plan_e(), [
+tabE = plan_tab("안 E — 통합 툴바 (사용자 선호 2)", "제목줄과 툴바를 하나의 높은 바로 합친 macOS '통합 툴바'. 첫 줄은 앱 이름과 해상도·배율(참고 표시), 오른쪽 복사·저장·설정, 둘째 줄은 도구 세그먼트와 색·굵기 세그먼트. 아래는 CleanShot X의 'Quick Access' 느낌으로 최근 캡처 줄이 항상 보이고 좌우 스크롤. 캔버스는 큰 둥근 카드 하나.", plan_e(), [
     "위쪽에 모든 조작이 모여 있어 아래는 작업만 한다. 세그먼트 컨트롤 두 개(도구 / 스타일)라 '어디가 무엇'이 한눈에 갈린다.",
     "제목줄을 통합하려면 WPF에서 WindowChrome으로 커스텀 제목줄을 써야 한다. v2에서 '시스템 제목줄 유지'를 원칙으로 삼았던 것과 충돌하므로, 이 안을 고르면 그 원칙을 뒤집는다(RDP·접근성 검증 필요).",
     "Quick Access 줄은 70px 상시. 전환 보호는 줄 위 확인 띠.",
@@ -282,15 +281,17 @@ tabCmp = f"""<p class='lead'>같은 기준으로 다섯 안을 본다. 기준은
 <table class='cmp'><thead><tr><th>기준</th><th>A Fluent 미니멀</th><th>B 라이트 글래스</th><th>C 작업대형</th><th>D 플로팅 팔레트</th><th>E 통합 툴바</th><th>Codex 고정 작업대</th></tr></thead><tbody>
 <tr><td>맥 같은 세련됨</td><td><span class='mid'>보통</span> Win11 느낌</td><td><span class='good'>높음</span> 라이트 모드</td><td><span class='good'>높음</span> 인스펙터</td><td><span class='good'>가장 높음</span> Preview·Shottr</td><td><span class='good'>높음</span> CleanShot</td><td><span class='mid'>보통</span> 평평한 Windows 라이트</td></tr>
 <tr><td>익숙함(네이버 경험)</td><td>보통</td><td><span class='good'>가장 높음</span></td><td>보통</td><td>낮음(첫 실행 힌트)</td><td>보통</td><td><span class='good'>높음</span> 도구명+키캡</td></tr>
-<tr><td>가장 짧은 흐름</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter, 동선 최단</td><td>주 버튼+Enter</td><td>주 버튼+Enter(+닫기 Esc 버튼)</td></tr>
+<tr><td>복사 흐름</td><td>Enter / 복사 버튼</td><td>Enter / 복사 버튼</td><td>Enter / 복사 버튼</td><td>Enter / 복사 버튼(오른쪽 위 알약)</td><td>Enter / 복사 버튼</td><td>Enter / 복사 버튼</td></tr>
 <tr><td>단축키 가시성</td><td>모든 버튼</td><td>모든 버튼, 밝은 배경 유리</td><td>레일·패널·명령줄</td><td>캡슐 안, 반투명 배경이라 대비 확인 필요</td><td>세그먼트 안</td><td><span class='good'>가장 명확</span> 키캡 열 정렬</td></tr>
 <tr><td>색·굵기·선택 상태(P4·P10)</td><td>팝오버/띠</td><td>상시 + 띠</td><td><span class='good'>패널 고정</span></td><td>위 알약 상시 + 띠</td><td>세그먼트 상시 + 띠</td><td><span class='good'>패널 고정</span>(C와 같음)</td></tr>
-<tr><td>캔버스 공간</td><td>세로 −44−24−24</td><td><span class='bad'>세로 −70−76−26</span></td><td>세로 −40−24, 가로 −284</td><td><span class='good'>전면</span>(캡슐이 겹침)</td><td>세로 −86−70</td><td><span class='bad'>세로 −60−166</span>, 가로 −260</td></tr>
+<tr><td>캔버스 공간(섬네일 상시 포함)</td><td>세로 −44−74−24</td><td><span class='bad'>세로 −70−76−26</span></td><td>세로 −40−74−24, 가로 −284</td><td><span class='good'>전면</span>(캡슐·트레이가 겹침)</td><td>세로 −86−70</td><td><span class='bad'>세로 −60−166</span>, 가로 −260</td></tr>
 <tr><td>WPF 구현 위험</td><td>낮음</td><td>낮음(라이트 리소스)</td><td>낮음(패널 접힘 규칙)</td><td>중간(겹침 회피 규칙, 블러 없음)</td><td><span class='bad'>높음</span>(커스텀 제목줄)</td><td>낮음</td></tr>
 <tr><td>공수</td><td>15h</td><td>14h</td><td>16h</td><td>15h</td><td>17h</td><td>5~7.5인일(Codex 자체 추정)</td></tr>
 </tbody></table>
-<h3>추천</h3>
-<p>"맥 같은 세련됨"을 최우선으로 두면 <b>안 D(플로팅 팔레트)</b>가 1순위다. 캔버스가 전면이고 UI가 반투명 캡슐로 떠 있어 다섯 중 가장 제품 같아 보이고, 복사 후 닫기까지의 시선 동선도 가장 짧다. 위험은 둘뿐이다. 캡슐이 큰 이미지 위를 가릴 때 밀어 주는 규칙과, WPF에 블러가 없어 반투명 단색으로 대신한다는 점. 둘 다 구현 메모 수준이다.</p>
+<h3>사용자 선택과 다음 단계</h3>
+<p><b>사용자 선택(2026-11-08 18시): 안 A와 안 E.</b> 두 안을 기준으로 상세 명세를 다시 쓴다. 두 안의 차이는 사실상 하나다. 제목줄을 시스템에 맡기느냐(A), 툴바와 합치느냐(E). 나머지(도구 7, 색·굵기, 복사·저장·설정 세 버튼, 상시 스트립, 상태줄 해상도·배율, Ctrl+휠 배율)는 같은 규칙으로 맞출 수 있다. 그래서 권하는 진행은 <b>A의 구조로 먼저 구현하고, E의 통합 제목줄은 WindowChrome 검증(RDP·스냅·DPI 전환)을 따로 한 뒤 옵션으로 얹는 것</b>이다. 그러면 E의 위험이 A의 완성을 막지 않는다.</p>
+<h3>원래 추천(참고)</h3>
+<p>"맥 같은 세련됨"을 최우선으로 두면 <b>안 D(플로팅 팔레트)</b>가 1순위였다. 캔버스가 전면이고 UI가 반투명 캡슐로 떠 있어 다섯 중 가장 제품 같아 보이고, 섬네일 트레이가 항상 떠 있어도 캔버스를 줄이지 않는다. 위험은 둘뿐이다. 캡슐이 큰 이미지 위를 가릴 때 밀어 주는 규칙과, WPF에 블러가 없어 반투명 단색으로 대신한다는 점. 둘 다 구현 메모 수준이다.</p>
 <p>세련됨과 익숙함을 함께 보면 <b>안 B(라이트 글래스)</b>가 2순위다. 네이버 캡처를 쓰던 눈에 위치가 같고 밝은 톤이 대비에 유리하다. 세로 공간을 많이 쓰는 것만 감수하면 된다. 가로 4K에서 속성 패널을 즐겨 쓰신다면 <b>안 C</b>가 작업 효율로는 최고다. 안 E는 가장 CleanShot 같지만 커스텀 제목줄이라 RDP 환경에서 위험을 안고 간다. 안 A는 안전한 기본값이다.</p>
 <p>절충도 가능하다. 안 D의 캔버스 전면 + 플로팅 팔레트에 안 C의 접이식 인스펙터(F4)를 더하면, 평소엔 D처럼 깨끗하고 속성을 많이 만질 때만 C처럼 쓴다. 고르시면 그 안으로 상세 명세(안 A v2 수준)를 쓰고 구현에 들어간다.</p>"""
 
