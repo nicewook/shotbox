@@ -269,20 +269,25 @@ tabE = plan_tab("안 E — 통합 툴바", "제목줄과 툴바를 하나의 높
 if has_codex:
     tabX = f"<p class='lead'>Codex(OpenAI)가 네이버 캡처 화면·안 A 목업·현재 툴바 사진을 보고 낸 독자 안이다. 글은 Codex 원문, 그림은 Codex가 이미지 생성 도구로 그린 목업이다(세부 글자는 정확하지 않을 수 있어 구조 참고용).</p>"
     if codex_img: tabX += f"<img class='shot' src='{codex_img}' alt=''>"
+    tabX += """<h4>Codex 안을 보고 (취합자 메모)</h4><ul>
+<li>구조는 안 C(작업대형)의 라이트 버전이다. 왼쪽 패널에 <b>도구 이름 + 키캡</b>을 같은 열로 정렬한 것이 가장 좋은 아이디어이고, 안 C의 세로 레일(아이콘만)보다 처음 찾기 쉽다. 안 C에 이 방식을 가져오면 "익숙함" 약점이 사라진다.</li>
+<li>상태줄의 <b>"편집됨 · 클립보드에는 원본"</b> 표시는 우리 안 다섯 개에 없던 것이다. 자동 복사 뒤 편집하면 클립보드와 화면이 달라지는데, 그 상태를 글자로 알려 준다. 어느 안을 고르든 가져올 만하다.</li>
+<li>맥 같은 세련됨 기준으로는 다섯 안보다 평평하고 Windows 기본 느낌이 강하다. 최근 캡처 띠가 166 DIP로 가장 두꺼워 세로 공간을 많이 쓴다.</li>
+<li>"캡처별 편집 상태 보존"을 가장 큰 추가 공수로 짚은 것은 정확하다. 우리는 P11을 확인 띠로 막는 쪽을 택했다.</li></ul>"""
     tabX += md_blocks(codex_text)
 else:
     tabX = "<p class='lead'>Codex 안이 아직 도착하지 않았다. 도착하면 이 탭에 넣는다.</p>"
 
 tabCmp = f"""<p class='lead'>같은 기준으로 다섯 안을 본다. 기준은 사용자가 말한 것(구리지 않을 것, 맥 같은 세련됨, 단축키 보일 것, 익숙할 것)과 검수에서 확정된 것(가장 짧은 흐름, P11 보호, 대비, WPF 구현 가능성)이다.</p>
-<table class='cmp'><thead><tr><th>기준</th><th>A Fluent 미니멀</th><th>B 라이트 글래스</th><th>C 작업대형</th><th>D 플로팅 팔레트</th><th>E 통합 툴바</th></tr></thead><tbody>
-<tr><td>맥 같은 세련됨</td><td><span class='mid'>보통</span> Win11 느낌</td><td><span class='good'>높음</span> 라이트 모드</td><td><span class='good'>높음</span> 인스펙터</td><td><span class='good'>가장 높음</span> Preview·Shottr</td><td><span class='good'>높음</span> CleanShot</td></tr>
-<tr><td>익숙함(네이버 경험)</td><td>보통</td><td><span class='good'>가장 높음</span></td><td>보통</td><td>낮음(첫 실행 힌트)</td><td>보통</td></tr>
-<tr><td>가장 짧은 흐름</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter, 동선 최단</td><td>주 버튼+Enter</td></tr>
-<tr><td>단축키 가시성</td><td>모든 버튼</td><td>모든 버튼, 밝은 배경 유리</td><td>레일·패널·명령줄</td><td>캡슐 안, 반투명 배경이라 대비 확인 필요</td><td>세그먼트 안</td></tr>
-<tr><td>색·굵기·선택 상태(P4·P10)</td><td>팝오버/띠</td><td>상시 + 띠</td><td><span class='good'>패널 고정</span></td><td>위 알약 상시 + 띠</td><td>세그먼트 상시 + 띠</td></tr>
-<tr><td>캔버스 공간</td><td>세로 −44−24−24</td><td><span class='bad'>세로 −70−76−26</span></td><td>세로 −40−24, 가로 −284</td><td><span class='good'>전면</span>(캡슐이 겹침)</td><td>세로 −86−70</td></tr>
-<tr><td>WPF 구현 위험</td><td>낮음</td><td>낮음(라이트 리소스)</td><td>낮음(패널 접힘 규칙)</td><td>중간(겹침 회피 규칙, 블러 없음)</td><td><span class='bad'>높음</span>(커스텀 제목줄)</td></tr>
-<tr><td>공수</td><td>15h</td><td>14h</td><td>16h</td><td>15h</td><td>17h</td></tr>
+<table class='cmp'><thead><tr><th>기준</th><th>A Fluent 미니멀</th><th>B 라이트 글래스</th><th>C 작업대형</th><th>D 플로팅 팔레트</th><th>E 통합 툴바</th><th>Codex 고정 작업대</th></tr></thead><tbody>
+<tr><td>맥 같은 세련됨</td><td><span class='mid'>보통</span> Win11 느낌</td><td><span class='good'>높음</span> 라이트 모드</td><td><span class='good'>높음</span> 인스펙터</td><td><span class='good'>가장 높음</span> Preview·Shottr</td><td><span class='good'>높음</span> CleanShot</td><td><span class='mid'>보통</span> 평평한 Windows 라이트</td></tr>
+<tr><td>익숙함(네이버 경험)</td><td>보통</td><td><span class='good'>가장 높음</span></td><td>보통</td><td>낮음(첫 실행 힌트)</td><td>보통</td><td><span class='good'>높음</span> 도구명+키캡</td></tr>
+<tr><td>가장 짧은 흐름</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter</td><td>주 버튼+Enter, 동선 최단</td><td>주 버튼+Enter</td><td>주 버튼+Enter(+닫기 Esc 버튼)</td></tr>
+<tr><td>단축키 가시성</td><td>모든 버튼</td><td>모든 버튼, 밝은 배경 유리</td><td>레일·패널·명령줄</td><td>캡슐 안, 반투명 배경이라 대비 확인 필요</td><td>세그먼트 안</td><td><span class='good'>가장 명확</span> 키캡 열 정렬</td></tr>
+<tr><td>색·굵기·선택 상태(P4·P10)</td><td>팝오버/띠</td><td>상시 + 띠</td><td><span class='good'>패널 고정</span></td><td>위 알약 상시 + 띠</td><td>세그먼트 상시 + 띠</td><td><span class='good'>패널 고정</span>(C와 같음)</td></tr>
+<tr><td>캔버스 공간</td><td>세로 −44−24−24</td><td><span class='bad'>세로 −70−76−26</span></td><td>세로 −40−24, 가로 −284</td><td><span class='good'>전면</span>(캡슐이 겹침)</td><td>세로 −86−70</td><td><span class='bad'>세로 −60−166</span>, 가로 −260</td></tr>
+<tr><td>WPF 구현 위험</td><td>낮음</td><td>낮음(라이트 리소스)</td><td>낮음(패널 접힘 규칙)</td><td>중간(겹침 회피 규칙, 블러 없음)</td><td><span class='bad'>높음</span>(커스텀 제목줄)</td><td>낮음</td></tr>
+<tr><td>공수</td><td>15h</td><td>14h</td><td>16h</td><td>15h</td><td>17h</td><td>5~7.5인일(Codex 자체 추정)</td></tr>
 </tbody></table>
 <h3>추천</h3>
 <p>"맥 같은 세련됨"을 최우선으로 두면 <b>안 D(플로팅 팔레트)</b>가 1순위다. 캔버스가 전면이고 UI가 반투명 캡슐로 떠 있어 다섯 중 가장 제품 같아 보이고, 복사 후 닫기까지의 시선 동선도 가장 짧다. 위험은 둘뿐이다. 캡슐이 큰 이미지 위를 가릴 때 밀어 주는 규칙과, WPF에 블러가 없어 반투명 단색으로 대신한다는 점. 둘 다 구현 메모 수준이다.</p>
