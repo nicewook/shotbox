@@ -40,16 +40,26 @@ public partial class App : Application
             return;
         }
 
-        Settings = AppSettings.Load();
-        History = new HistoryStore(Settings.HistoryLimit);
-        Capture = new CaptureService(this);
-
-        _hotkeys = new HotkeyManager();
-        var errors = ApplyHotkeys();
+        try
+        {
+            Settings = AppSettings.Load();
+            History = new HistoryStore(Settings.HistoryLimit);
+            Capture = new CaptureService(this);
+            _hotkeys = new HotkeyManager();
+        }
+        catch (Exception ex)
+        {
+            // 설정·히스토리 폴더를 못 만들면 트레이도 단축키도 없는 유령 프로세스가 되므로 알리고 끝낸다(코드검수 L4).
+            ErrorLog.Write("startup", ex);
+            MessageBox.Show($"시작하지 못했습니다.\n{ex.Message}\n\n기록: {ErrorLog.Path}", "shotbox", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown();
+            return;
+        }
+        var errors = ApplyHotkeys(Settings);
 
         _tray = new TrayIcon(
             onRegion: () => Capture.StartRegion(),
-            onWindow: () => Capture.CaptureActiveWindow(),
+            onWindow: hwnd => Capture.CaptureActiveWindow(hwnd),
             onFullscreen: () => Capture.CaptureMonitorUnderCursor(),
             onSettings: OpenSettings,
             onOpenFolder: OpenSaveFolder,
@@ -76,31 +86,35 @@ public partial class App : Application
         _tray.Notify("shotbox 실행 중", $"영역 {Settings.HotkeyRegion} · 활성 창 {Settings.HotkeyWindow} · 전체 {Settings.HotkeyFullscreen}");
     }
 
-    /// <summary>설정의 단축키를 다시 등록한다. 실패 메시지 목록을 돌려준다.</summary>
-    public List<string> ApplyHotkeys()
+    /// <summary>주어진 설정의 단축키를 등록한다(기존 등록은 모두 해제). 실패 메시지 목록을 돌려준다.</summary>
+    private List<string> ApplyHotkeys(AppSettings s)
     {
         var errors = new List<string>();
         if (_hotkeys is null) return errors;
         _hotkeys.UnregisterAll();
-        if (!_hotkeys.Register(Settings.HotkeyRegion, () => Capture.StartRegion(), out var e1) && e1 is not null) errors.Add(e1);
-        if (!_hotkeys.Register(Settings.HotkeyWindow, () => Capture.CaptureActiveWindow(), out var e2) && e2 is not null) errors.Add(e2);
-        if (!string.IsNullOrWhiteSpace(Settings.HotkeyFullscreen)
-            && !_hotkeys.Register(Settings.HotkeyFullscreen, () => Capture.CaptureMonitorUnderCursor(), out var e3) && e3 is not null) errors.Add(e3);
+        if (!_hotkeys.Register(s.HotkeyRegion, () => Capture.StartRegion(), out var e1) && e1 is not null) errors.Add(e1);
+        if (!_hotkeys.Register(s.HotkeyWindow, () => Capture.CaptureActiveWindow(), out var e2) && e2 is not null) errors.Add(e2);
+        if (!string.IsNullOrWhiteSpace(s.HotkeyFullscreen)
+            && !_hotkeys.Register(s.HotkeyFullscreen, () => Capture.CaptureMonitorUnderCursor(), out var e3) && e3 is not null) errors.Add(e3);
         return errors;
     }
 
-    public void SaveSettings(AppSettings updated)
+    /// <summary>새 설정을 적용한다. 단축키 등록에 실패하면 옛 설정으로 되돌리고 false(코드검수 M3).</summary>
+    public bool SaveSettings(AppSettings updated)
     {
+        var errors = ApplyHotkeys(updated);
+        if (errors.Count > 0)
+        {
+            ApplyHotkeys(Settings); // 롤백
+            MessageBox.Show(string.Join("\n", errors) + "\n\n설정을 저장하지 않았습니다.", "shotbox 단축키", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
         Settings = updated;
         Settings.Save();
         History.Limit = Settings.HistoryLimit;
         History.Prune();
         _tray?.SetHotkeyText(Settings);
-        var errors = ApplyHotkeys();
-        if (errors.Count > 0)
-        {
-            MessageBox.Show(string.Join("\n", errors), "shotbox 단축키", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+        return true;
     }
 
     private SettingsWindow? _settingsWindow;

@@ -112,7 +112,7 @@ internal static class NativeMethods
     [DllImport("gdi32.dll")]
     public static extern bool DeleteDC(IntPtr hdc);
 
-    [DllImport("gdi32.dll")]
+    [DllImport("gdi32.dll", SetLastError = true)]
     public static extern bool BitBlt(IntPtr hdc, int x, int y, int cx, int cy, IntPtr hdcSrc, int x1, int y1, uint rop);
 
     public const uint SRCCOPY = 0x00CC0020;

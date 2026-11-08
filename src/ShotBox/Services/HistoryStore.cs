@@ -24,7 +24,7 @@ public sealed class HistoryStore
     {
         var path = Path.Combine(Dir, $"{DateTime.Now:yyyyMMdd_HHmmss_fff}.png");
         ImageIO.SavePng(image, path);
-        Prune();
+        DeleteExtras();
         Changed?.Invoke();
         return path;
     }
@@ -38,9 +38,16 @@ public sealed class HistoryStore
 
     public void Prune()
     {
+        if (DeleteExtras() > 0) Changed?.Invoke();
+    }
+
+    private int DeleteExtras()
+    {
+        int deleted = 0;
         foreach (var extra in List().Skip(Limit))
         {
-            try { File.Delete(extra); } catch (Exception ex) { ErrorLog.Write("history prune", ex); }
+            try { File.Delete(extra); deleted++; } catch (Exception ex) { ErrorLog.Write("history prune", ex); }
         }
+        return deleted;
     }
 }

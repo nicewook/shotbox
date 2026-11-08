@@ -50,9 +50,9 @@ public static class ScreenCapture
     }
 
     /// <summary>포그라운드 창의 DWM 확장 프레임 경계(물리 픽셀). 우리 프로세스 창이거나 최소화면 null.</summary>
-    public static Int32Rect? ForegroundWindowBounds(Int32Rect virtualBounds)
+    public static Int32Rect? ForegroundWindowBounds(Int32Rect virtualBounds, IntPtr? target = null)
     {
-        var hwnd = GetForegroundWindow();
+        var hwnd = target ?? GetForegroundWindow();
         if (hwnd == IntPtr.Zero || IsIconic(hwnd)) return null;
 
         GetWindowThreadProcessId(hwnd, out var pid);

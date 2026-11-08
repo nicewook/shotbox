@@ -22,6 +22,7 @@ public partial class OverlayWindow : Window
     private bool _dragging;
     private (int X, int Y) _start;
     private Int32Rect _selection = Int32Rect.Empty;
+    private bool _ready; // 배치가 끝난 뒤의 DpiChanged만 "접속 중 배율 변경"으로 본다
 
     public MonitorInfo Monitor => _mon;
 
@@ -45,15 +46,23 @@ public partial class OverlayWindow : Window
         SourceInitialized += (_, _) => Place();
         Loaded += (_, _) =>
         {
-            Place();
+            // WPF가 Loaded 뒤에도 DIP 기준으로 창을 옮길 수 있어 큐 맨 뒤에서 한 번 더 물리 픽셀로 고정한다.
+            Dispatcher.BeginInvoke(() => { Place(); _ready = true; }, System.Windows.Threading.DispatcherPriority.Loaded);
             PositionHint();
         };
         DpiChanged += (_, e) =>
         {
-            // 접속 중 배율이 바뀌면 보드 변환만 다시 맞춘다. 캡처 좌표는 물리 픽셀이라 영향 없음.
-            Board.LayoutTransform = new ScaleTransform(96.0 / e.NewDpi.PixelsPerInchX, 96.0 / e.NewDpi.PixelsPerInchY);
-            Place();
+            // 창이 처음 뜰 때도 WPF가 DpiChanged를 한 번 보낸다(주 모니터 96 → 실제 모니터). 그건 보드 변환만 맞춘다.
+            if (!_ready)
+            {
+                Board.LayoutTransform = new ScaleTransform(96.0 / e.NewDpi.PixelsPerInchX, 96.0 / e.NewDpi.PixelsPerInchY);
+                return;
+            }
+            // 오버레이가 떠 있는 동안 배율이 바뀌면(RDP 재접속 등) 얼린 화면과 좌표가 더는 맞지 않는다. 취소하고 다시 시작하게 한다.
+            _service.Cancel();
         };
+        // Alt+F4 등으로 창이 닫히면 서비스에 알려 _busy가 남지 않게 한다(코드검수 H1).
+        Closed += (_, _) => _service.OverlayClosed(this);
 
         PreviewMouseLeftButtonDown += OnDown;
         PreviewMouseMove += OnMove;
@@ -61,7 +70,7 @@ public partial class OverlayWindow : Window
         PreviewMouseRightButtonUp += (_, _) => _service.Cancel();
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) { _service.Cancel(); e.Handled = true; }
+            if (e.Key == Key.Escape || (e.Key == Key.System && e.SystemKey == Key.F4)) { _service.Cancel(); e.Handled = true; }
         };
     }
 

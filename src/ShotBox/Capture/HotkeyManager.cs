@@ -77,6 +77,11 @@ public sealed class HotkeyManager : IDisposable
         }
 
         var key = parts[^1];
+        if (key.ToLowerInvariant() is "ctrl" or "control" or "alt" or "shift" or "win" or "windows")
+        {
+            error = $"'{gesture}': 보조키 뒤에 실제 키가 있어야 합니다(예: Alt+Shift+4).";
+            return false;
+        }
         if (key.Length == 1 && char.IsDigit(key[0])) vk = (uint)(0x30 + (key[0] - '0'));
         else if (key.Length == 1 && char.IsAsciiLetter(key[0])) vk = (uint)char.ToUpperInvariant(key[0]);
         else if (key.Equals("PrintScreen", StringComparison.OrdinalIgnoreCase) || key.Equals("PrtSc", StringComparison.OrdinalIgnoreCase)) vk = 0x2C;

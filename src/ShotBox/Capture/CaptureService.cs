@@ -38,7 +38,7 @@ public sealed class CaptureService
                 slice.Freeze();
                 _overlays.Add(new OverlayWindow(mon, slice, this));
             }
-            foreach (var o in _overlays) o.Show();
+            foreach (var o in _overlays.ToArray()) o.Show(); // Show 중 콜백이 목록을 바꿔도 안전하게
 
             var (cx, cy) = Monitors.CursorPosition();
             var under = Monitors.FromPoint(monitors, cx, cy);
@@ -62,8 +62,8 @@ public sealed class CaptureService
         CloseOverlays();
         if (rel.IsEmpty) { _busy = false; return; }
 
-        var img = new CroppedBitmap(_frozen, rel);
-        img.Freeze();
+        // CroppedBitmap은 가상 화면 전체 비트맵을 붙잡고 있으므로 픽셀을 복사해 독립시킨다(코드검수 M5).
+        var img = ImageIO.Detach(new CroppedBitmap(_frozen, rel));
         _frozen = null;
         Finish(img);
     }
@@ -75,7 +75,14 @@ public sealed class CaptureService
         _busy = false;
     }
 
-    public void CaptureActiveWindow()
+    /// <summary>오버레이가 우리 손을 거치지 않고 닫혔을 때(Alt+F4 등). 아직 목록에 있으면 세션을 취소한다.</summary>
+    public void OverlayClosed(OverlayWindow w)
+    {
+        if (_overlays.Contains(w)) Cancel();
+    }
+
+    /// <param name="hwnd">트레이 메뉴처럼 포그라운드가 바뀐 뒤 호출될 때 미리 잡아 둔 창. null이면 지금 포그라운드.</param>
+    public void CaptureActiveWindow(IntPtr? hwnd = null)
     {
         if (_busy) return;
         _busy = true;
@@ -83,7 +90,7 @@ public sealed class CaptureService
         {
             var monitors = Monitors.GetAll();
             var vb = Monitors.Union(monitors);
-            var rect = ScreenCapture.ForegroundWindowBounds(vb);
+            var rect = ScreenCapture.ForegroundWindowBounds(vb, hwnd);
             if (rect is null)
             {
                 _busy = false;
@@ -151,10 +158,11 @@ public sealed class CaptureService
 
     private void CloseOverlays()
     {
-        foreach (var o in _overlays)
+        var list = _overlays.ToArray();
+        _overlays.Clear(); // Closed → OverlayClosed 재진입 방지: 먼저 비운다
+        foreach (var o in list)
         {
             try { o.Close(); } catch { }
         }
-        _overlays.Clear();
     }
 }

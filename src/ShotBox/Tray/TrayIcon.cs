@@ -13,11 +13,15 @@ public sealed class TrayIcon : IDisposable
     private readonly WF.ToolStripMenuItem _miWindow;
     private readonly WF.ToolStripMenuItem _miFull;
 
-    public TrayIcon(Action onRegion, Action onWindow, Action onFullscreen, Action onSettings, Action onOpenFolder, Action onExit)
+    private IntPtr _foregroundAtMenuOpen;
+
+    public TrayIcon(Action onRegion, Action<IntPtr?> onWindow, Action onFullscreen, Action onSettings, Action onOpenFolder, Action onExit)
     {
         var menu = new WF.ContextMenuStrip();
+        // 메뉴가 뜨면 포그라운드가 작업 표시줄로 바뀌므로, 뜨기 직전의 창을 기억해 둔다(코드검수 M2).
+        menu.Opening += (_, _) => _foregroundAtMenuOpen = Native.NativeMethods.GetForegroundWindow();
         _miRegion = new WF.ToolStripMenuItem("영역 캡처", null, (_, _) => onRegion());
-        _miWindow = new WF.ToolStripMenuItem("활성 창 캡처", null, (_, _) => onWindow());
+        _miWindow = new WF.ToolStripMenuItem("활성 창 캡처", null, (_, _) => onWindow(_foregroundAtMenuOpen == IntPtr.Zero ? null : _foregroundAtMenuOpen));
         _miFull = new WF.ToolStripMenuItem("전체 화면 캡처", null, (_, _) => onFullscreen());
         menu.Items.Add(_miRegion);
         menu.Items.Add(_miWindow);

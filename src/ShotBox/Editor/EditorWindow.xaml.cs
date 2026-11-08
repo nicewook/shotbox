@@ -19,6 +19,9 @@ public partial class EditorWindow : Window
         "#FF3B30", "#FF9500", "#FFD60A", "#34C759", "#0A84FF", "#AF52DE", "#FFFFFF", "#111111",
     };
 
+    /// <summary>경로별 섬네일 캐시. 캡처마다 50장을 다시 디코딩하지 않게 한다(코드검수 M4).</summary>
+    private static readonly System.Collections.Generic.Dictionary<string, BitmapSource> ThumbCache = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly Annotator _annotator;
     private readonly ObservableCollection<ThumbItem> _thumbs = new();
     private string? _currentPath;
@@ -252,9 +255,19 @@ public partial class EditorWindow : Window
         try
         {
             _thumbs.Clear();
-            foreach (var p in App.Current.History.List())
+            var paths = App.Current.History.List();
+            foreach (var stale in ThumbCache.Keys.Except(paths, StringComparer.OrdinalIgnoreCase).ToList()) ThumbCache.Remove(stale);
+            foreach (var p in paths)
             {
-                try { _thumbs.Add(new ThumbItem(p, ImageIO.LoadThumbnail(p, 72))); }
+                try
+                {
+                    if (!ThumbCache.TryGetValue(p, out var thumb))
+                    {
+                        thumb = ImageIO.LoadThumbnail(p, 72);
+                        ThumbCache[p] = thumb;
+                    }
+                    _thumbs.Add(new ThumbItem(p, thumb));
+                }
                 catch (Exception ex) { ErrorLog.Write("thumb", ex); }
             }
             var cur = _thumbs.FirstOrDefault(t => string.Equals(t.Path, _currentPath, StringComparison.OrdinalIgnoreCase));

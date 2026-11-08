@@ -41,8 +41,13 @@ public partial class SettingsWindow : Window
         if (!int.TryParse(TbHistory.Text, out var limit) || limit < 1 || limit > 500) errors.Add("보관 개수는 1~500 사이 숫자");
         if (string.IsNullOrWhiteSpace(TbFolder.Text)) errors.Add("저장 폴더를 지정하세요");
 
-        var set = new HashSet<string> { TbRegion.Text.Trim(), TbWindow.Text.Trim() };
-        if (set.Count < 2 || (!string.IsNullOrWhiteSpace(TbFull.Text) && !set.Add(TbFull.Text.Trim()))) errors.Add("단축키가 서로 겹칩니다");
+        // 문자열이 아니라 (보조키, 키) 조합으로 비교해 "Shift+Alt+4"와 "Alt+Shift+4" 같은 중복을 잡는다.
+        var combos = new HashSet<(uint, uint)>();
+        foreach (var text in new[] { TbRegion.Text, TbWindow.Text, TbFull.Text })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            if (HotkeyManager.TryParse(text, out var m, out var k, out _) && !combos.Add((m, k))) { errors.Add("단축키가 서로 겹칩니다"); break; }
+        }
 
         if (errors.Count > 0)
         {
@@ -59,7 +64,6 @@ public partial class SettingsWindow : Window
         s.SaveFolder = TbFolder.Text.Trim();
         s.OpenEditor = CbEditor.IsChecked == true;
         s.HistoryLimit = limit;
-        App.Current.SaveSettings(s);
-        Close();
+        if (App.Current.SaveSettings(s)) Close();
     }
 }
