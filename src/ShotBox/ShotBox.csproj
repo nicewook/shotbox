@@ -26,6 +26,10 @@
   <ItemGroup>
     <!-- tools/build_icons.py가 만든다. 16·20·24는 트레이용 단순화 그림, 32~256은 앱 아이콘. -->
     <Resource Include="Assets\shotbox.ico" />
+    <!-- Pretendard(SIL OFL, LICENSE.txt 동봉): Regular·SemiBold 두 굵기. 없으면 맑은 고딕으로 떨어진다. -->
+    <Resource Include="Assets\Fonts\Pretendard-Regular.ttf" />
+    <Resource Include="Assets\Fonts\Pretendard-SemiBold.ttf" />
+    <None Include="Assets\Fonts\LICENSE.txt" />
   </ItemGroup>
 
 </Project>

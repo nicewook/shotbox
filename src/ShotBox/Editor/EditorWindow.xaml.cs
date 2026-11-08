@@ -88,6 +88,8 @@ public partial class EditorWindow : Window
 
     // ─── 툴바 ─────────────────────────────────────────────────
 
+    private static FontFamily AppFont => (FontFamily)Application.Current.FindResource("AppFont");
+
     private static Border KeyBadge(string key) => new()
     {
         Background = new SolidColorBrush(Color.FromRgb(70, 70, 70)),
@@ -95,7 +97,7 @@ public partial class EditorWindow : Window
         Padding = new Thickness(5, 0, 5, 1),
         Margin = new Thickness(6, 0, 0, 0),
         VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock { Text = key, FontSize = 10.5, FontFamily = new FontFamily("Segoe UI"), Foreground = new SolidColorBrush(Color.FromRgb(230, 230, 230)) },
+        Child = new TextBlock { Text = key, FontSize = 10.5, FontFamily = AppFont, Foreground = new SolidColorBrush(Color.FromRgb(230, 230, 230)) },
     };
 
     private static ToggleButton MakeToggle(string glyph, string label, string key, string tooltip)

@@ -36,6 +36,8 @@ Windows 전용 화면 캡처 도구. 원격데스크톱(RDP) 세션과 배율이
 
 트레이 아이콘: 왼쪽 클릭은 영역 캡처, 오른쪽 클릭 메뉴에 활성 창·전체 화면·저장 폴더·설정·종료. 두 번째로 실행하면 새 창을 띄우지 않고 떠 있는 인스턴스에 영역 캡처를 시킨다.
 
+글꼴은 Pretendard(Regular·SemiBold, SIL OFL, `src/ShotBox/Assets/Fonts/`에 라이선스 동봉)를 exe에 내장하고 없으면 맑은 고딕으로 떨어진다(2026-11-08 사용자 결정). 캔버스 배경은 네이버 캡처와 같은 중간 회색 #58595C(2026-11-08 사용자 결정).
+
 설정 파일: `%AppData%\shotbox\settings.json`. 오류 기록: `%LocalAppData%\shotbox\error.log`. 단축키 도착·캡처 진입 기록: `%LocalAppData%\shotbox	race.log`(단축키가 안 먹을 때 이 파일에 `WM_HOTKEY` 줄이 있는지로 OS가 키를 전달했는지 가른다).
 
 ## DPI와 좌표 (이 도구가 네이버 캡처와 다른 점)

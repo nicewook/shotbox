@@ -677,7 +677,7 @@ public sealed class Annotator
         var tb = new TextBox
         {
             FontSize = 12 + Thickness * 3,
-            FontFamily = new FontFamily("Malgun Gothic"),
+            FontFamily = (FontFamily)Application.Current.FindResource("AppFont"),
             FontWeight = FontWeights.SemiBold,
             Foreground = brush,
             CaretBrush = brush,
@@ -739,7 +739,7 @@ public sealed class Annotator
             Foreground = Brushes.White,
             FontWeight = FontWeights.Bold,
             FontSize = d * 0.55,
-            FontFamily = new FontFamily("Segoe UI"),
+            FontFamily = (FontFamily)Application.Current.FindResource("AppFont"),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });
