@@ -18,21 +18,19 @@ public sealed class WindowSnapshot
 
     private readonly List<Item> _top = new();
     private readonly Dictionary<IntPtr, List<Item>> _children = new();
-    private readonly uint _selfPid;
-
-    private WindowSnapshot(uint selfPid) => _selfPid = selfPid;
+    private WindowSnapshot() { }
 
     public static WindowSnapshot Take(uint selfPid)
     {
-        var s = new WindowSnapshot(selfPid);
+        var s = new WindowSnapshot();
         EnumWindows((h, _) =>
         {
             if (!IsWindowVisible(h) || IsIconic(h)) return true;
-            GetWindowThreadProcessId(h, out var pid);
-            if (pid == selfPid) return true;
+            // 자기 프로세스 창(편집기)은 제외하지 않는다: 스냅샷은 오버레이 생성 전이라 편집기 위에 커서를 두면 편집기가 잡혀야 한다(2차 검수 M4).
             if (IsCloaked(h)) return true;
             var ex = GetWindowLong(h, GWL_EXSTYLE);
             if ((ex & WS_EX_TOOLWINDOW) != 0) return true;
+            if ((ex & WS_EX_TRANSPARENT) != 0 && (ex & WS_EX_LAYERED) != 0) return true; // 클릭 통과 오버레이(화면 필터 등)는 전체 화면을 덮어 항상 잡힌다(2차 검수 M5)
             var r = Bounds(h, useDwm: true);
             if (r.Width < 8 || r.Height < 8) return true;
             s._top.Add(new Item(h, r, Title(h)));

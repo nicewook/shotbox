@@ -135,6 +135,8 @@ public partial class OverlayWindow : Window
         bool isClick = Math.Abs(cur.X - _start.X) <= ClickTolerance && Math.Abs(cur.Y - _start.Y) <= ClickTolerance;
         if (isClick)
         {
+            _selection = Int32Rect.Empty;
+            Render();
             // 클릭: 하이라이트된 창을 캡처
             if (!_hover.IsEmpty && _hover.Width >= 2 && _hover.Height >= 2)
             {
@@ -179,6 +181,11 @@ public partial class OverlayWindow : Window
     private void UpdateHover((int X, int Y) cur)
     {
         if (_dragging) return;
+        if (cur.X < _mon.Bounds.X || cur.Y < _mon.Bounds.Y || cur.X >= _mon.Bounds.X + _mon.Bounds.Width || cur.Y >= _mon.Bounds.Y + _mon.Bounds.Height)
+        {
+            HideHover();
+            return;
+        }
         bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
         var item = _service.WindowAt(cur.X, cur.Y, control);
         if (item is null) { HideHover(); return; }

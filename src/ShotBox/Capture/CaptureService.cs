@@ -66,7 +66,8 @@ public sealed class CaptureService
         var rel = new Int32Rect(screenRect.X - _virtualBounds.X, screenRect.Y - _virtualBounds.Y, screenRect.Width, screenRect.Height);
         rel = Monitors.Clamp(rel, new Int32Rect(0, 0, _frozen.PixelWidth, _frozen.PixelHeight));
         CloseOverlays();
-        if (rel.IsEmpty) { _busy = false; return; }
+        _windows = null;
+        if (rel.IsEmpty) { _frozen = null; _busy = false; return; }
 
         // CroppedBitmap은 가상 화면 전체 비트맵을 붙잡고 있으므로 픽셀을 복사해 독립시킨다(코드검수 M5).
         var img = ImageIO.Detach(new CroppedBitmap(_frozen, rel));

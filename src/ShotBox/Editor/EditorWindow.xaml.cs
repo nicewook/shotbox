@@ -72,7 +72,11 @@ public partial class EditorWindow : Window
         PreviewKeyDown += OnKey;
         Stage.PreviewMouseWheel += OnWheel;
         Stage.MouseRightButtonUp += OnRightClick;
-        Closed += (_, _) => App.Current.History.Changed -= ReloadThumbs;
+        Closed += (_, _) =>
+        {
+            App.Current.History.Changed -= ReloadThumbs;
+            try { App.Current.Settings.Save(); } catch (Exception ex) { ErrorLog.Write("settings save", ex); } // 색·굵기 마지막 선택(휠마다 쓰지 않고 닫을 때 한 번)
+        };
 
         RefreshState();
     }
@@ -200,7 +204,6 @@ public partial class EditorWindow : Window
     {
         _annotator.Thickness = v;
         App.Current.Settings.LastThickness = v;
-        App.Current.Settings.Save();
         _annotator.ApplyStyleToSelected();
         RefreshState();
     }
@@ -209,7 +212,6 @@ public partial class EditorWindow : Window
     {
         _annotator.Color = c;
         App.Current.Settings.LastColor = c.ToString();
-        App.Current.Settings.Save();
         _annotator.ApplyStyleToSelected();
         RefreshState();
     }
@@ -226,6 +228,7 @@ public partial class EditorWindow : Window
 
     private void OnRightClick(object sender, MouseButtonEventArgs e)
     {
+        if (_annotator.TextBoxAt(e.OriginalSource) is not null) return; // 텍스트 상자 안 우클릭은 붙여넣기 메뉴
         // 캔버스 우클릭: 색 고르기(Flameshot 방식)
         var menu = new ContextMenu();
         foreach (var hex in PaletteColors)
@@ -323,10 +326,16 @@ public partial class EditorWindow : Window
                 if (!_annotator.HasSelection) return;
                 _annotator.DeleteSelected();
                 break;
-            case Key.Left: if (!_annotator.HasSelection) return; _annotator.NudgeSelected(-step, 0); break;
-            case Key.Right: if (!_annotator.HasSelection) return; _annotator.NudgeSelected(step, 0); break;
-            case Key.Up: if (!_annotator.HasSelection) return; _annotator.NudgeSelected(0, -step); break;
-            case Key.Down: if (!_annotator.HasSelection) return; _annotator.NudgeSelected(0, step); break;
+            // 방향키: 선택이 있으면 이동, 없어도 삼킨다(섬네일 ListBox로 새면 편집 중 이미지가 바뀐다)
+            case Key.Left: if (_annotator.HasSelection) _annotator.NudgeSelected(-step, 0); break;
+            case Key.Right: if (_annotator.HasSelection) _annotator.NudgeSelected(step, 0); break;
+            case Key.Up: if (_annotator.HasSelection) _annotator.NudgeSelected(0, -step); break;
+            case Key.Down: if (_annotator.HasSelection) _annotator.NudgeSelected(0, step); break;
+            case Key.Home:
+            case Key.End:
+            case Key.PageUp:
+            case Key.PageDown:
+                break;
             case Key.Enter:
                 if (CopyToClipboard()) Close();
                 break;

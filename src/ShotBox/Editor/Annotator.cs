@@ -81,6 +81,12 @@ public sealed class Annotator
     public void Load(BitmapSource source)
     {
         ClearSelection();
+        _mode = DragMode.None;
+        _live = null;
+        _marquee = null;
+        _dragBefore = null;
+        if (_board.IsMouseCaptured) _board.ReleaseMouseCapture();
+        if (_selLayer.IsMouseCaptured) _selLayer.ReleaseMouseCapture();
         _source = source;
         _image.Source = source;
         _image.Width = source.PixelWidth;
@@ -176,6 +182,19 @@ public sealed class Annotator
 
     private Brush Brush => new SolidColorBrush(Color);
 
+    /// <summary>히트한 시각 요소가 보드 안 텍스트 상자(의 내부)인지. e.OriginalSource는 TextBoxView라 'is TextBox'로는 못 잡는다.</summary>
+    public TextBox? TextBoxAt(object? source)
+    {
+        var d = source as DependencyObject;
+        while (d is not null)
+        {
+            if (d is TextBox tb) return _board.Children.Contains(tb) ? tb : null;
+            if (ReferenceEquals(d, _board)) return null;
+            d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+        }
+        return null;
+    }
+
     // ─── 선택 ─────────────────────────────────────────────────
 
     public void Select(UIElement? el)
@@ -219,8 +238,8 @@ public sealed class Annotator
         var before = CaptureStyle(el);
         ApplyStyle(el, Color, Thickness);
         var after = CaptureStyle(el);
-        if (before.SequenceEqual(after)) return;
-        Push(new DelegateAction(() => RestoreStyle(el, before), () => RestoreStyle(el, after)));
+        if (StyleEquals(before, after)) return;
+        Push(new DelegateAction(el, () => RestoreStyle(el, before), () => RestoreStyle(el, after)));
         UpdateSelectionVisuals();
     }
 
@@ -356,7 +375,7 @@ public sealed class Annotator
             return;
         }
 
-        if (e.OriginalSource is TextBox) return; // 기존 텍스트 편집
+        if (TextBoxAt(e.OriginalSource) is not null) return; // 기존 텍스트 편집(클릭이 텍스트 상자 안)
         CommitTextEditing();
         ClearSelection();
 
@@ -601,6 +620,18 @@ public sealed class Annotator
 
     // ─── 스타일(색·굵기) ──────────────────────────────────────
 
+    private static bool StyleEquals(object?[] a, object?[] b)
+    {
+        if (a.Length != b.Length) return false;
+        for (int i = 0; i < a.Length; i++)
+        {
+            if (a[i] is SolidColorBrush ba && b[i] is SolidColorBrush bb) { if (ba.Color != bb.Color) return false; continue; }
+            if (a[i] is double da && b[i] is double db) { if (Math.Abs(da - db) > 0.001) return false; continue; }
+            if (!Equals(a[i], b[i])) return false;
+        }
+        return true;
+    }
+
     private static object?[] CaptureStyle(UIElement el) => el switch
     {
         Path p => new object?[] { p.Stroke, p.Fill, p.StrokeThickness },
@@ -655,6 +686,7 @@ public sealed class Annotator
             Cursor = Cursors.IBeam,
         };
         tb.GotKeyboardFocus += (_, _) => tb.BorderThickness = new Thickness(1);
+        tb.TextChanged += (_, _) => { if (ReferenceEquals(_selected, tb)) { tb.UpdateLayout(); UpdateSelectionVisuals(); } };
         tb.LostKeyboardFocus += (_, _) =>
         {
             tb.BorderThickness = new Thickness(0);
@@ -662,7 +694,7 @@ public sealed class Annotator
             {
                 if (ReferenceEquals(_selected, tb)) ClearSelection();
                 _board.Children.Remove(tb);
-                RemoveActionFor(tb);
+                RemoveActionsFor(tb);
             }
         };
         Canvas.SetLeft(tb, p.X);
@@ -673,16 +705,21 @@ public sealed class Annotator
         if (tb.IsLoaded) { tb.Focus(); Keyboard.Focus(tb); }
     }
 
-    private void RemoveActionFor(UIElement el)
+    private void RemoveActionsFor(UIElement el)
     {
-        // 빈 텍스트 상자는 되돌리기 목록에서도 지운다.
-        var items = _undo.ToArray();
-        _undo.Clear();
-        for (int i = items.Length - 1; i >= 0; i--)
+        // 빈 텍스트 상자는 되돌리기·다시 실행 양쪽에서 그 요소를 가리키는 액션을 모두 지운다(유령 요소 방지).
+        static void Purge(Stack<IEditAction> stack, UIElement target)
         {
-            if (items[i] is AddElementAction a && ReferenceEquals(a.Element, el)) continue;
-            _undo.Push(items[i]);
+            var items = stack.ToArray();
+            stack.Clear();
+            for (int i = items.Length - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(items[i].Target, target)) continue;
+                stack.Push(items[i]);
+            }
         }
+        Purge(_undo, el);
+        Purge(_redo, el);
         Changed?.Invoke();
     }
 
@@ -827,6 +864,8 @@ public sealed class Annotator
 
     private interface IEditAction
     {
+        /// <summary>이 액션이 가리키는 요소(없으면 null). 요소가 통째로 사라질 때 스택 정리에 쓴다.</summary>
+        UIElement? Target { get; }
         void Undo();
         void Redo();
     }
@@ -835,6 +874,7 @@ public sealed class Annotator
     {
         private readonly Canvas _board;
         public UIElement Element { get; }
+        public UIElement? Target => Element;
         public AddElementAction(Canvas board, UIElement el) { _board = board; Element = el; }
         public virtual void Undo() => _board.Children.Remove(Element);
         public virtual void Redo() { if (!_board.Children.Contains(Element)) _board.Children.Add(Element); }
@@ -853,6 +893,7 @@ public sealed class Annotator
         private readonly Canvas _board;
         private readonly UIElement _el;
         private readonly int _index;
+        public UIElement? Target => _el;
         public DeleteAction(Canvas board, UIElement el, int index) { _board = board; _el = el; _index = index; }
         public void Undo() { if (!_board.Children.Contains(_el)) _board.Children.Insert(Math.Min(_index, _board.Children.Count), _el); }
         public void Redo() => _board.Children.Remove(_el);
@@ -863,6 +904,7 @@ public sealed class Annotator
         private readonly Annotator _a;
         private readonly UIElement _el;
         private readonly ElemState _before, _after;
+        public UIElement? Target => _el;
         public StateAction(Annotator a, UIElement el, ElemState before, ElemState after) { _a = a; _el = el; _before = before; _after = after; }
         public void Undo() => _a.SetState(_el, _before);
         public void Redo() => _a.SetState(_el, _after);
@@ -871,7 +913,8 @@ public sealed class Annotator
     private sealed class DelegateAction : IEditAction
     {
         private readonly Action _undo, _redo;
-        public DelegateAction(Action undo, Action redo) { _undo = undo; _redo = redo; }
+        public UIElement? Target { get; }
+        public DelegateAction(UIElement? target, Action undo, Action redo) { Target = target; _undo = undo; _redo = redo; }
         public void Undo() => _undo();
         public void Redo() => _redo();
     }
@@ -880,6 +923,7 @@ public sealed class Annotator
     {
         private readonly Annotator _a;
         private readonly Int32Rect _before, _after;
+        public UIElement? Target => null;
         public CropAction(Annotator a, Int32Rect before, Int32Rect after) { _a = a; _before = before; _after = after; }
         public void Undo() => _a.ApplyCrop(_before);
         public void Redo() => _a.ApplyCrop(_after);

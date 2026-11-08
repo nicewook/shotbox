@@ -56,9 +56,15 @@
 
         <!-- 섬네일 스트립 -->
         <Border Grid.Row="3" Background="#FF2B2B2B" Padding="8,6">
-            <ListBox x:Name="Thumbs" Background="Transparent" BorderThickness="0" Height="92"
+            <ListBox x:Name="Thumbs" Background="Transparent" BorderThickness="0" Height="92" Focusable="False"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                      ToolTip="최근 캡처 · 클릭하면 이 편집기에서 열림">
+                <ListBox.ItemContainerStyle>
+                    <!-- 섬네일이 키보드 포커스를 가지면 방향키로 이미지가 바뀌어 편집 내용이 사라진다 -->
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Focusable" Value="False"/>
+                    </Style>
+                </ListBox.ItemContainerStyle>
                 <ListBox.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal"/>
