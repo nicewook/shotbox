@@ -7,7 +7,7 @@ Claude Code와 Codex가 함께 읽는 저장소 지침이다. CLAUDE.md는 `@AGE
 - Windows 전용 화면 캡처·주석 도구. 네이버 캡처가 RDP에서 캡처 화면이 커지는 문제를 겪어 대체용으로 2026-11-08 시작했다. 사용자(정현석)는 회사 PC에 RDP로 접속해 쓴다.
 - 스택: C# / .NET 10 / WPF(+ 트레이는 WinForms NotifyIcon). framework-dependent 단일 exe(실행 PC에 .NET 10 Desktop Runtime 필요). 근거는 `docs/2026-11-08_캡처도구-기술스택-결론.md`.
 - 기능·단축키·구조·알려진 제한은 `README.md`가 SSOT다. 동작을 바꾸면 README의 해당 표를 같은 커밋에서 고친다.
-- 이 저장소는 자동 커밋이 없다. 작업 단위가 끝나면 에이전트가 직접 커밋한다(메시지는 영어, 무엇을 왜 바꿨는지 한 줄). 원격 저장소는 아직 없다.
+- 이 저장소는 자동 커밋이 없다. 작업 단위가 끝나면 에이전트가 직접 커밋한다(메시지는 영어, 무엇을 왜 바꿨는지 한 줄). 원격은 GitHub private 저장소 `nicewook/shotbox`(origin, 2026-11-09 생성)이고, 커밋 뒤 push한다.
 - 볼트(`C:\Users\hsjeong\project\uvc-hsjeong`)와는 별개다. 저널 기록(`/dl this`)만 볼트에 남기고 코드·문서는 여기에 둔다.
 
 ## 작업 규칙
