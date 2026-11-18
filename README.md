@@ -39,9 +39,11 @@ Windows 전용 화면 캡처 도구. 원격데스크톱(RDP) 세션과 배율이
 
 트레이 아이콘: 왼쪽 클릭은 영역 캡처, 오른쪽 클릭 메뉴에 활성 창·전체 화면·저장 폴더·설정·종료. 두 번째로 실행하면 새 창을 띄우지 않고 떠 있는 인스턴스에 영역 캡처를 시킨다.
 
+자동 실행: 설정 창 "실행 > Windows 로그인 시 자동 실행"을 켜면 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`의 `shotbox` 값에 지금 실행 중인 exe 경로를 등록한다. settings.json에는 저장하지 않고 레지스트리가 원본이라, 작업 관리자 시작 앱에서 꺼도 설정 창에 그대로 보인다. 등록 경로가 지금 exe와 다르면 설정 창이 알려 주고, 저장하면 지금 경로로 바꾼다. 사용자용 등록은 항상 `dist\shotbox.exe`로 한다(2026-11-14 Windows Update 재시작 뒤 다시 안 떠서 추가, 2026-11-18 사용자 결정).
+
 글꼴은 Pretendard(Regular·SemiBold, SIL OFL, `src/ShotBox/Assets/Fonts/`에 라이선스 동봉)를 exe에 내장하고 없으면 맑은 고딕으로 떨어진다(2026-11-08 사용자 결정). 캔버스 배경은 네이버 캡처와 같은 중간 회색 #58595C(2026-11-08 사용자 결정).
 
-설정 파일: `%AppData%\shotbox\settings.json`. 오류 기록: `%LocalAppData%\shotbox\error.log`. 단축키 도착·캡처 진입 기록: `%LocalAppData%\shotbox	race.log`(단축키가 안 먹을 때 이 파일에 `WM_HOTKEY` 줄이 있는지로 OS가 키를 전달했는지 가른다).
+설정 파일: `%AppData%\shotbox\settings.json`. 오류 기록: `%LocalAppData%\shotbox\error.log`. 단축키 도착·캡처 진입 기록: `%LocalAppData%\shotbox\trace.log`(단축키가 안 먹을 때 이 파일에 `WM_HOTKEY` 줄이 있는지로 OS가 키를 전달했는지 가른다. 시작할 때마다 `App start yyyy-MM-dd` 줄을 남긴다).
 
 ## DPI와 좌표 (이 도구가 네이버 캡처와 다른 점)
 

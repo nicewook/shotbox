@@ -20,6 +20,10 @@ public partial class SettingsWindow : Window
         CbEditor.IsChecked = s.OpenEditor;
         TbHistory.Text = s.HistoryLimit.ToString();
         LblInfo.Text = $"설정 파일: {AppSettings.FilePath}";
+        CbStartup.IsChecked = StartupRegistration.IsEnabled;
+        LblStartup.Text = StartupRegistration.IsEnabled && !StartupRegistration.PointsToCurrentExe
+            ? $"등록된 경로가 지금 실행 파일과 다릅니다: {StartupRegistration.Registered()}\n저장하면 지금 경로({StartupRegistration.CurrentExe})로 바꿉니다."
+            : $"등록 경로: {StartupRegistration.CurrentExe}";
 
         BtnBrowse.Click += (_, _) =>
         {
@@ -64,6 +68,19 @@ public partial class SettingsWindow : Window
         s.SaveFolder = TbFolder.Text.Trim();
         s.OpenEditor = CbEditor.IsChecked == true;
         s.HistoryLimit = limit;
-        if (App.Current.SaveSettings(s)) Close();
+        if (!App.Current.SaveSettings(s)) return;
+
+        // 자동 실행은 settings.json이 아니라 레지스트리 Run 키가 원본이다. 켜져 있으면 경로도 지금 exe로 맞춘다.
+        bool want = CbStartup.IsChecked == true;
+        if (want != StartupRegistration.IsEnabled || (want && !StartupRegistration.PointsToCurrentExe))
+        {
+            var err = StartupRegistration.Set(want);
+            if (err is not null)
+            {
+                MessageBox.Show(this, $"자동 실행 설정을 바꾸지 못했습니다.\n{err}", "shotbox", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+        Close();
     }
 }

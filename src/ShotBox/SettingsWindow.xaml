@@ -20,6 +20,9 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="단축키" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -49,7 +52,11 @@
             <TextBox x:Name="TbHistory" Width="56" Margin="6,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="9" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <TextBlock Grid.Row="9" Grid.ColumnSpan="3" Text="실행" FontWeight="Bold" Margin="0,14,0,6"/>
+        <CheckBox Grid.Row="10" Grid.ColumnSpan="3" x:Name="CbStartup" Content="Windows 로그인 시 자동 실행" Margin="0,2"/>
+        <TextBlock Grid.Row="11" Grid.ColumnSpan="3" x:Name="LblStartup" Foreground="Gray" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
+
+        <StackPanel Grid.Row="12" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <TextBlock x:Name="LblInfo" Foreground="Gray" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
             <Button x:Name="BtnOk" Content="저장" Width="80" Margin="0,0,6,0" IsDefault="True"/>
             <Button x:Name="BtnCancel" Content="취소" Width="80" IsCancel="True"/>

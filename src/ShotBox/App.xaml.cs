@@ -40,6 +40,9 @@ public partial class App : Application
             return;
         }
 
+        // trace.log 줄에는 날짜가 없으므로 시작 시각을 날짜까지 남겨 "언제부터 떠 있었나"를 알 수 있게 한다.
+        ErrorLog.Trace($"App start {DateTime.Now:yyyy-MM-dd} exe={Environment.ProcessPath} autostart={StartupRegistration.IsEnabled}");
+
         try
         {
             Settings = AppSettings.Load();
