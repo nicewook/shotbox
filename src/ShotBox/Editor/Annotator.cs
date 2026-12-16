@@ -57,6 +57,9 @@ public sealed class Annotator
     public int ImageHeight => _source?.PixelHeight ?? 0;
     public bool HasSelection => _selected is not null;
 
+    /// <summary>커서 이미지를 그릴 모니터 배율(1.5 = 150%).</summary>
+    public double CursorScale { get; set; } = 1;
+
     public event Action? Changed;
 
     public Annotator(Canvas board, Grid viewport, Canvas selLayer, Image image)
@@ -70,6 +73,7 @@ public sealed class Annotator
 
         _board.PreviewMouseLeftButtonDown += OnDown;
         _board.MouseMove += OnMove;
+        _board.AddHandler(Mouse.QueryCursorEvent, new QueryCursorEventHandler(OnQueryCursor), handledEventsToo: true);
         _board.MouseLeftButtonUp += OnUp;
         _board.LostMouseCapture += (_, _) => { if (_mode != DragMode.None) EndDrag(null); };
 
@@ -340,6 +344,30 @@ public sealed class Annotator
         e.Handled = true;
     }
 
+    // ─── 커서 ─────────────────────────────────────────────────
+
+    private void OnQueryCursor(object sender, QueryCursorEventArgs e)
+    {
+        var p = Clamp(e.GetPosition(_board));
+        var c = CursorAt(new Point(Math.Round(p.X), Math.Round(p.Y)), e.OriginalSource); // OnDown과 같은 반올림
+        if (c is null) return; // 텍스트 상자의 I빔을 그대로 둔다
+        e.Cursor = c;
+        e.Handled = true;
+    }
+
+    /// <summary>그 자리를 누르면 일어날 일에 맞는 커서. OnDown의 판정 순서와 같아야 한다.</summary>
+    private Cursor? CursorAt(Point p, object? source)
+    {
+        if (_mode == DragMode.Draw) return ToolCursor.Plain(CursorScale);
+        if (_mode != DragMode.None) return Cursors.SizeAll;
+        bool forceDraw = (Keyboard.Modifiers & ModifierKeys.Control) != 0 || Tool == Tool.Crop;
+        var hit = forceDraw ? null : HitAt(p);
+        if (hit is TextBox tb && Keyboard.FocusedElement == tb) return Cursors.IBeam;
+        if (hit is not null) return Cursors.SizeAll;
+        if (TextBoxAt(source) is not null) return null;
+        return ToolCursor.For(Tool, Color, Thickness, _numberCounter, CursorScale);
+    }
+
     // ─── 마우스 ────────────────────────────────────────────────
 
     private void OnDown(object sender, MouseButtonEventArgs e)
@@ -435,6 +463,7 @@ public sealed class Annotator
         _selLayer.ReleaseMouseCapture();
         _mode = mode;
         EndDrag(p);
+        Mouse.UpdateCursor();
         e.Handled = true;
     }
 
@@ -654,7 +683,7 @@ public sealed class Annotator
             case Path p: p.Stroke = (Brush?)st[0]; p.Fill = (Brush?)st[1]; p.StrokeThickness = (double)st[2]!; if (p.Tag is ArrowInfo a) p.Data = ArrowGeometry(a.A, a.B, p.StrokeThickness); break;
             case Shape s: s.Stroke = (Brush?)st[0]; s.StrokeThickness = (double)st[1]!; break;
             case TextBox tb: tb.Foreground = (Brush?)st[0]; tb.CaretBrush = (Brush?)st[0]; tb.FontSize = (double)st[1]!; break;
-            case Grid g: var e = g.Children.OfType<Ellipse>().FirstOrDefault(); if (e is not null) e.Fill = (Brush?)st[0]; break;
+            case Grid g: SetNumberFill(g, (Brush?)st[0]); break;
         }
     }
 
@@ -666,8 +695,16 @@ public sealed class Annotator
             case Path p: p.Stroke = brush; p.Fill = brush; p.StrokeThickness = thickness; if (p.Tag is ArrowInfo a) p.Data = ArrowGeometry(a.A, a.B, thickness); break;
             case Shape s: s.Stroke = brush; s.StrokeThickness = thickness; break;
             case TextBox tb: tb.Foreground = brush; tb.CaretBrush = brush; tb.FontSize = 12 + thickness * 3; break;
-            case Grid g: var e = g.Children.OfType<Ellipse>().FirstOrDefault(); if (e is not null) e.Fill = brush; break;
+            case Grid g: SetNumberFill(g, brush); break;
         }
+    }
+
+    /// <summary>번호 원의 색. 흰 원에서는 숫자가 안 보이므로 검은 숫자로 바꾼다(커서 미리보기와 같은 규칙).</summary>
+    private static void SetNumberFill(Grid g, Brush? fill)
+    {
+        if (g.Children.OfType<Ellipse>().FirstOrDefault() is { } e) e.Fill = fill;
+        if (g.Children.OfType<TextBlock>().FirstOrDefault() is { } t)
+            t.Foreground = fill is SolidColorBrush { Color: var c } && c == Colors.White ? Brushes.Black : Brushes.White;
     }
 
     // ─── 도구 ─────────────────────────────────────────────────
@@ -744,6 +781,7 @@ public sealed class Annotator
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });
+        SetNumberFill(g, Brush);
         Canvas.SetLeft(g, p.X - d / 2);
         Canvas.SetTop(g, p.Y - d / 2);
         _board.Children.Add(g);

@@ -49,6 +49,19 @@ internal static class Icons
                 if (prim.Geo.CanFreeze) prim.Geo.Freeze();
     }
 
+    /// <summary>같은 선 그림을 DrawingContext에 바로 그린다(커서 이미지용).</summary>
+    public static void Draw(DrawingContext dc, string name, Color color, double strokeThickness)
+    {
+        var brush = new SolidColorBrush(color);
+        foreach (var prim in Defs[name])
+        {
+            if (prim.Fill) { dc.DrawGeometry(brush, null, prim.Geo); continue; }
+            // 얇게 지정된 선(모자이크 격자)은 같은 비율로 얇게
+            double w = prim.Stroke is double s ? strokeThickness * s / 1.5 : strokeThickness;
+            dc.DrawGeometry(null, new Pen(brush, w) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round }, prim.Geo);
+        }
+    }
+
     public static FrameworkElement Make(string name, double size = 20, double strokeThickness = 1.5, Brush? brush = null)
     {
         brush ??= DefaultBrush;

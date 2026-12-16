@@ -89,6 +89,8 @@ public partial class EditorWindow : Window
         Stage.SizeChanged += (_, _) => RefreshState(); // 비율이 같은 캡처로 바뀌면 Fit 크기가 그대로라 위 이벤트가 안 온다
         StateChanged += (_, _) => ApplyWindowState();
         PreviewKeyDown += OnKey;
+        PreviewKeyDown += OnCtrlChanged;
+        PreviewKeyUp += OnCtrlChanged;
         Stage.PreviewMouseWheel += OnWheel;
         Stage.MouseRightButtonUp += OnRightClick;
         Closed += (_, _) =>
@@ -160,6 +162,7 @@ public partial class EditorWindow : Window
     private void ApplyZoom(double dpi)
     {
         _dpiK = 96.0 / dpi;
+        _annotator.CursorScale = dpi / 96.0;
         ApplyZoom();
     }
 
@@ -404,9 +407,16 @@ public partial class EditorWindow : Window
         SubText.Text = $"{cropText} · {zoomText}";
         Title = $"shotbox — {cropText} px";
 
+        Mouse.UpdateCursor(); // 도구·색·굵기·다음 번호가 커서에 보이므로 함께 갱신
         StatusText.Text = _annotator.HasSelection
             ? "선택 · 드래그 이동 · 핸들 크기 · Delete 삭제 · 방향키 이동 · Esc 해제"
             : $"{ToolLabel(_annotator.Tool)} · 클릭=선택 · Ctrl+드래그=새로 · 휠 굵기 · Ctrl+휠 배율 · 우클릭 색";
+    }
+
+    /// <summary>Ctrl을 누르거나 떼면 요소 위에서 선택/새로 그리기가 바뀌므로 마우스를 움직이지 않아도 커서를 다시 정한다.</summary>
+    private static void OnCtrlChanged(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl) Mouse.UpdateCursor();
     }
 
     private static string ToolLabel(Tool t) => Tools.FirstOrDefault(d => d.Tool == t)?.Label ?? t.ToString();
