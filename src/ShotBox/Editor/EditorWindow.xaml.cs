@@ -86,6 +86,7 @@ public partial class EditorWindow : Window
         Loaded += (_, _) => ApplyZoom(VisualTreeHelper.GetDpi(this).PixelsPerInchX);
         DpiChanged += (_, e) => ApplyZoom(e.NewDpi.PixelsPerInchX);
         Fit.SizeChanged += (_, _) => RefreshState(); // 맞춤 배율이 바뀌면 제목줄 % 갱신
+        Stage.SizeChanged += (_, _) => RefreshState(); // 비율이 같은 캡처로 바뀌면 Fit 크기가 그대로라 위 이벤트가 안 온다
         StateChanged += (_, _) => ApplyWindowState();
         PreviewKeyDown += OnKey;
         Stage.PreviewMouseWheel += OnWheel;

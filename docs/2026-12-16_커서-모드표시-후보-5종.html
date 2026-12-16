@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>커서 모드 표시 후보 5종</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#1f2023;color:#f0f0f2;font:14px/1.6 Pretendard,'Malgun Gothic','Segoe UI',sans-serif}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid #5c9bff;outline-offset:2px}
+.head{max-width:1320px;margin:0 auto;padding:28px 24px 16px}
+h1{margin:0 0 6px;font-size:22px}
+.head p{margin:0;color:#b9b9be;max-width:860px}
+.bar{position:sticky;top:0;z-index:20;background:#2d2e32;border-block:1px solid #121214}
+.bar>div{max-width:1320px;margin:0 auto;padding:8px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg{display:flex;align-items:center;gap:2px;background:rgba(0,0,0,.35);border-radius:9px;padding:2px}
+.tool{position:relative;width:44px;height:34px;border:0;border-radius:7px;background:transparent;cursor:pointer;display:grid;place-items:center}
+.tool svg{margin:0 8px 6px 0}
+.tool span{position:absolute;right:5px;bottom:0;font-size:11px;color:#d6d6da}
+.tool:hover{background:rgba(255,255,255,.08)}
+.tool[aria-pressed=true]{background:rgba(255,255,255,.2)}
+.seg.style{padding:5px 8px;gap:6px}
+.sw{width:20px;height:20px;border-radius:5px;border:2px solid transparent;cursor:pointer;padding:0}
+.sw[aria-pressed=true]{border-color:#fff}
+.tk{width:28px;height:22px;border:0;border-radius:5px;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+.tk i{display:block;width:14px;background:#eee;border-radius:2px}
+.tk[aria-pressed=true]{background:rgba(255,255,255,.2)}
+.now{font-weight:600;min-width:130px}
+.clear{margin-left:auto;height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);cursor:pointer}
+main{max-width:1320px;margin:0 auto;padding:20px 24px 64px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:20px}
+.card{background:#26272b;border:1px solid #3a3b40;border-radius:12px;padding:16px;min-width:0}
+.card h2{margin:0;font-size:17px}
+.card p{margin:4px 0 12px;color:#c4c4c9}
+.cv{position:relative;height:270px;border-radius:8px;overflow:hidden;touch-action:none;user-select:none;display:flex;font-size:12px}
+.cv .pane{flex:1;padding:18px 20px;pointer-events:none;line-height:2}
+.light{background:#fff;color:#3b4252}.dark{background:#1b1d23;color:#b6bdcb;font-family:Consolas,'Malgun Gothic',monospace}
+.pane b{display:block;font-size:14px}
+.light b{color:#111827}.dark b{color:#fff}
+.cv svg.draw{position:absolute;inset:0;width:100%;height:100%}
+.cv .el{pointer-events:all}
+.ptr{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.ptr>.arw{position:absolute;left:-1px;top:-1px}
+.ptr>.crs{position:absolute;left:-16px;top:-32px}
+.ptr .cap{position:absolute;left:-28px;top:32px;white-space:nowrap;font:11px/1.4 Pretendard,'Malgun Gothic',sans-serif;background:#58595c;color:#fff;border-radius:4px;padding:1px 6px}
+.ind{position:absolute;transition:opacity .18s}
+.ind.off{opacity:0}
+.chip{display:flex;align-items:center;gap:5px;height:26px;background:#1f2023;color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:7px;white-space:nowrap;font:600 12px/1 Pretendard,'Malgun Gothic',sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.chip.sq{width:26px;justify-content:center}
+.chip.pill{padding:0 8px 0 6px}
+.chip kbd{font:600 11px/1 'Segoe UI',sans-serif;color:#c9c9ce}
+.states{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px;margin-top:10px}
+.states.wide{grid-template-columns:repeat(auto-fill,minmax(136px,1fr))}
+.st{position:relative;height:92px;border:1px solid transparent;border-radius:7px;background:#58595c;cursor:pointer;padding:0;min-width:0;overflow:hidden}
+.st small{position:absolute;inset:auto 0 3px;text-align:center;font-size:11px;color:#fff}
+.st[aria-pressed=true]{border-color:#fff}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:12px 0 0;font-size:13px}
+.card dt{color:#a5a5ab}.card dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px 7px 0;border-bottom:1px solid #3a3b40}
+th{color:#a5a5ab;font-weight:400}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.card h3{font-size:14px;margin:16px 0 0}
+@media (prefers-reduced-motion:reduce){.ind{transition:none}}
+</style>
+</head>
+<body>
+<div class="head">
+  <h1>커서 모드 표시 후보 5종</h1>
+  <p>캔버스에 마우스를 올리고 R, L, A, T, M, N, C를 눌러 보세요. 다섯 후보가 함께 바뀌고, 드래그하면 실제로 그려집니다. 캔버스 왼쪽은 밝은 화면, 오른쪽은 어두운 화면입니다.</p>
+</div>
+<div class="bar"><div>
+  <div class="seg" id="tools"></div>
+  <div class="seg style" id="colors"></div>
+  <div class="seg style" id="thicks"></div>
+  <span class="now" id="now" aria-live="polite"></span>
+  <button class="clear" id="clear">그린 것 지우기</button>
+</div></div>
+<main id="main"></main>
+
+<script>
+const ICON = {
+  rect:'<rect x="3" y="5" width="14" height="10" rx="2.5"/>',
+  line:'<path d="M4 16 L16 4"/>',
+  arrow:'<path d="M4 16 L15 5 M9 5 h6 v6"/>',
+  text:'<path d="M5 5 h10 M10 5 v10 M8 15 h4"/>',
+  mosaic:'<rect x="2.5" y="2.5" width="15" height="15" rx="1.5"/><path d="M2.5 7.5h15M2.5 12.5h15M7.5 2.5v15M12.5 2.5v15" stroke-width="1"/><path d="M2.5 2.5h5v5h-5zM12.5 2.5h5v5h-5zM7.5 7.5h5v5h-5zM2.5 12.5h5v5h-5zM12.5 12.5h5v5h-5z" fill="currentColor" stroke="none" opacity=".55"/>',
+  number:'<circle cx="10" cy="10" r="7"/><path d="M8.5 8 L10.5 6.5 V13.5"/>',
+  crop:'<path d="M6 2v12h12 M2 6h12v12"/>'
+};
+const TOOLS = [['rect','둥근사각형','R'],['line','선','L'],['arrow','화살표','A'],['text','텍스트','T'],['mosaic','모자이크','M'],['number','번호','N'],['crop','크롭','C']];
+const COLORS = [['#FF3B30','빨강'],['#FF9500','주황'],['#FFD60A','노랑'],['#34C759','초록'],['#0A84FF','파랑'],['#AF52DE','보라'],['#FFFFFF','흰색'],['#111111','검정']];
+const THICKS = [[2,'가늘게'],[4,'보통'],[6,'굵게']];
+const CARDS = [
+  ['A','아이콘 칩','화살표 오른쪽 위에 툴바와 같은 아이콘이 작은 칩으로 항상 붙습니다.',
+    [['좋은 점','작고, 툴바 아이콘과 같아 바로 알아봅니다.'],['아쉬운 점','아이콘을 모르면 뜻이 바로 안 옵니다.']]],
+  ['B','아이콘 + 이름 + 단축키','도구 이름과 단축키까지 글자로 항상 보여 줍니다.',
+    [['좋은 점','헷갈릴 일이 없고 단축키가 저절로 외워집니다.'],['아쉬운 점','가장 커서 그릴 자리를 많이 가립니다.']]],
+  ['C','바꿀 때만 잠깐','도구를 바꾼 직후 1.2초만 이름이 떴다가 사라집니다. 툴바에서 바꾸면 캔버스에 들어올 때 뜹니다.',
+    [['좋은 점','평소에는 화면을 전혀 가리지 않습니다.'],['아쉬운 점','시간이 지나면 지금 모드를 커서만 보고는 모릅니다.']]],
+  ['D','십자 커서 + 도구 그림','화살표 대신 십자 커서를 쓰고 그 위에 도구 그림을 붙입니다.',
+    [['좋은 점','시작점을 정확히 찍기 좋고 상자가 없어 가볍습니다.'],['아쉬운 점','지금 쓰는 화살표 모양이 사라집니다.']]],
+  ['E','그려질 모양 미리보기','지금 색과 굵기로 그려질 모양을 작게 보여 줍니다. 번호는 다음에 찍힐 숫자가 나옵니다.',
+    [['좋은 점','모드, 색, 굵기를 한 번에 확인합니다.'],['아쉬운 점','모자이크와 크롭은 색과 관계가 없어 다른 도구와 느낌이 다릅니다.']]]
+];
+const $ = (s, r=document) => r.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const state = {tool:'arrow', color:'#FF3B30', thick:4};
+const cvs = [];
+let ctrl = false;
+
+const svgIcon = (n, s, sw=1.5) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const ARROW = '<svg class="arw" width="16" height="24" viewBox="-1 -1 16 24" aria-hidden="true"><path d="M0 0V17.2L4 13.4L6.7 19.6L9.5 18.4L6.9 12.3H12.4Z" fill="#fff" stroke="#000" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+const lum = h => { const n = parseInt(h.slice(1),16); return (.2126*(n>>16) + .7152*(n>>8&255) + .0722*(n&255))/255; };
+
+function crossSvg(t){
+  const g = c => `<path d="M16 22v7M16 35v7M6 32h7M19 32h7"/><g transform="translate(25 3)">${ICON[t].replaceAll('currentColor', c)}</g>`;
+  return `<svg xmlns="${NS}" class="crs" width="48" height="48" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="4">${g('#fff').replaceAll('stroke-width="1"','stroke-width="3.4"').replaceAll('opacity=".55"','')}</g><g stroke="#000" stroke-width="1.7">${g('#000')}</g></svg>`;
+}
+function preview(t, num){
+  const c = state.color, w = state.thick, halo = lum(c) > .6 ? '#1f2023' : '#fff';
+  const both = f => `<g stroke="${halo}" stroke-width="${w+3}" fill="none">${f(halo)}</g><g stroke="${c}" stroke-width="${w}" fill="none">${f(c)}</g>`;
+  const body = {
+    rect:() => both(() => '<rect x="6" y="6" width="28" height="19" rx="5"/>'),
+    line:() => both(() => '<path d="M7 25L33 6"/>'),
+    arrow:() => both(k => `<path d="M7 25L24 12.6"/><path d="M33 6L27.4 17.3L20.6 8Z" fill="${k}" stroke-width="${k===halo?3:0}"/>`),
+    text:() => `<text x="20" y="${18+w}" text-anchor="middle" font-size="${14+w*2}" font-weight="700" fill="${c}" stroke="${halo}" stroke-width="3" paint-order="stroke">가</text>`,
+    number:() => `<circle cx="20" cy="16" r="${9+w/2}" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="20" y="20.5" text-anchor="middle" font-size="13" font-weight="700" fill="${c==='#FFFFFF'?'#111':'#fff'}">${num}</text>`,
+    mosaic:() => { let s = '<rect x="6" y="3" width="28" height="25" fill="#fff"/>'; const p = ['#6b7280','#9ca3af','#4b5563','#d1d5db'];
+      for (let y=0;y<3;y++) for (let x=0;x<4;x++) s += `<rect x="${8+x*6}" y="${6+y*6.4}" width="6" height="6.4" fill="${p[(x*3+y*5+x*y)%4]}"/>`; return s; },
+    crop:() => ['#fff 4.5','#111 1.8'].map(v => { const [k,sw] = v.split(' '); return `<rect x="7" y="6" width="26" height="19" fill="none" stroke="${k}" stroke-width="${sw}" ${k==='#111'?'stroke-dasharray="4 3"':''}/>`; }).join('')
+  }[t]();
+  return `<svg width="40" height="32" viewBox="0 0 40 32" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+}
+function indicator(id, t, num=1){
+  const [, name, key] = TOOLS.find(x => x[0] === t);
+  if (id === 'A') return `<div class="chip sq">${svgIcon(t,17)}</div>`;
+  if (id === 'B' || id === 'C') return `<div class="chip pill">${svgIcon(t,16)}${name}<kbd>${key}</kbd></div>`;
+  if (id === 'E') return preview(t, num);
+  return '';
+}
+// 화살표 끝을 (0,0)으로 본 정지 그림
+function still(id, t, {show=true, num=1, cap=''}={}){
+  const c = cap ? `<span class="cap">${cap}</span>` : '';
+  if (id === 'D') return crossSvg(t) + c;
+  return ARROW + (show ? `<div class="ind" style="left:12px;bottom:3px">${indicator(id, t, num)}</div>` : '') + c;
+}
+
+function build(){
+  $('#tools').innerHTML = TOOLS.map(([t,n,k]) => `<button class="tool" data-tool="${t}" title="${n} (${k})" aria-label="${n} ${k}">${svgIcon(t,19)}<span>${k}</span></button>`).join('');
+  $('#colors').innerHTML = COLORS.map(([c,n]) => `<button class="sw" data-color="${c}" style="background:${c}" title="${n}" aria-label="${n}"></button>`).join('');
+  $('#thicks').innerHTML = THICKS.map(([v,n]) => `<button class="tk" data-thick="${v}" title="${n}" aria-label="굵기 ${n}"><i style="height:${v}px"></i></button>`).join('');
+  $('#main').innerHTML = CARDS.map(([id,title,desc,pts]) => `
+    <section class="card" data-id="${id}">
+      <h2>${id}. ${title}</h2><p>${desc}</p>
+      <div class="cv">
+        <div class="pane light"><b>배포 점검 메모</b>서버 4대 중 3대 완료<br>남은 1대는 오후에 재시작<br>담당자 확인 필요<br>로그는 공유 폴더에 보관</div>
+        <div class="pane dark"><b>PowerShell</b>dotnet build -c Debug<br>경고 0개, 오류 0개<br>경과 시간 00:00:06<br>PS D:\\work&gt;</div>
+        <svg class="draw"></svg>
+        <div class="ptr rest r1"></div><div class="ptr rest r2"></div>
+        <div class="ptr live" hidden><div class="ind off"></div></div>
+      </div>
+      <div class="states${id==='B'||id==='C'?' wide':''}">${TOOLS.map(([t,n,k]) => `<button class="st" data-tool="${t}" aria-label="${n} ${k}"><div class="ptr"></div><small>${n}</small></button>`).join('')}</div>
+      <dl>${pts.map(([a,b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+    </section>`).join('') + `
+    <section class="card">
+      <h2>비교와 추천</h2>
+      <p>추천은 A입니다. 항상 보이면서도 작고, 화살표 커서와 익숙한 툴바 아이콘을 그대로 씁니다.</p>
+      <table>
+        <tr><th></th><th>항상 보임</th><th>가리는 정도</th><th>색·굵기</th><th>커서 모양</th></tr>
+        <tr><td>A</td><td>예</td><td>작음</td><td>안 보임</td><td>화살표</td></tr>
+        <tr><td>B</td><td>예</td><td>큼</td><td>안 보임</td><td>화살표</td></tr>
+        <tr><td>C</td><td>1.2초만</td><td>거의 없음</td><td>안 보임</td><td>화살표</td></tr>
+        <tr><td>D</td><td>예</td><td>작음</td><td>안 보임</td><td>십자</td></tr>
+        <tr><td>E</td><td>예</td><td>중간</td><td>보임</td><td>화살표</td></tr>
+      </table>
+      <h3>다섯 후보에 똑같이 적용한 규칙</h3>
+      <ul>
+        <li>드래그하는 동안에는 표시를 숨깁니다. D는 십자만 남습니다.</li>
+        <li>이미 그린 요소 위에서는 클릭이 선택이므로 표시를 숨기고 이동 커서로 바꿉니다. Ctrl을 누르고 있거나 크롭이면 그대로 둡니다.</li>
+        <li>캔버스 위쪽이나 오른쪽 끝에서는 표시가 반대편으로 넘어갑니다. D는 고정입니다.</li>
+        <li>복사하거나 저장한 결과에는 표시가 들어가지 않습니다.</li>
+      </ul>
+      <h3>원격데스크톱에서</h3>
+      <ul>
+        <li>표시를 커서 이미지에 합쳐 넣으면 커서와 따로 늦게 따라오지 않을 것으로 봅니다. 아직 실측하지 않았습니다.</li>
+        <li>B와 C는 폭이 넓어 커서 이미지 크기 제한에 걸릴 수 있습니다. 그때는 창에 따로 그려야 해서 조금 늦게 따라올 수 있습니다.</li>
+      </ul>
+      <p style="margin-top:14px">이 목업에서는 그린 요소를 선택하거나 옮길 수 없습니다.</p>
+    </section>`;
+
+  document.querySelectorAll('.card[data-id]').forEach(card => {
+    const cv = $('.cv', card), c = {id:card.dataset.id, card, cv, draw:$('.draw', cv), live:$('.live', cv), ind:$('.live .ind', cv), num:1, drag:null, pos:null, inside:false, pending:false, timer:0};
+    cvs.push(c);
+    cv.addEventListener('pointerenter', e => { c.inside = true; track(c, e); if (c.id === 'C' && c.pending) flash(c); render(c); });
+    cv.addEventListener('pointerleave', () => { if (!c.drag) { c.inside = false; render(c); } });
+    cv.addEventListener('pointermove', e => { track(c, e); if (c.drag) shape(c); render(c, true); });
+    cv.addEventListener('pointerdown', e => { if (e.button === 0) down(c, e); });
+    cv.addEventListener('pointerup', () => up(c));
+    cv.addEventListener('pointercancel', () => up(c));
+  });
+}
+function track(c, e){
+  const r = c.cv.getBoundingClientRect();
+  c.pos = {x:e.clientX-r.left, y:e.clientY-r.top, w:r.width, h:r.height};
+  c.at = [e.clientX, e.clientY]; ctrl = e.ctrlKey;
+  hit(c);
+}
+function hit(c){
+  c.over = !c.drag && !!c.at && !ctrl && state.tool !== 'crop' && !!document.elementFromPoint(...c.at)?.closest('.el');
+}
+function flash(c){
+  c.pending = false; clearTimeout(c.timer); c.flash = true;
+  c.timer = setTimeout(() => { c.flash = false; render(c, true); }, 1200);
+}
+function render(c, light){
+  const t = state.tool;
+  c.cv.querySelectorAll('.rest').forEach(p => p.hidden = c.inside);
+  c.live.hidden = !c.inside;
+  if (!light) {
+    const r1 = $('.r1', c.cv), r2 = $('.r2', c.cv);
+    r1.style.transform = `translate(${c.cv.clientWidth*.3}px,190px)`; r2.style.transform = `translate(${Math.min(c.cv.clientWidth*.72, c.cv.clientWidth-120)}px,190px)`;
+    r1.innerHTML = still(c.id, t, {num:c.num, cap:c.id==='C'?'바꾼 직후':''});
+    r2.innerHTML = still(c.id, t, {num:c.num, show:c.id!=='C', cap:c.id==='C'?'1.2초 뒤':''});
+    c.card.querySelectorAll('.st').forEach(b => {
+      b.setAttribute('aria-pressed', b.dataset.tool === t);
+      const p = $('.ptr', b); p.style.left = {B:'16px', C:'16px', D:'calc(50% - 8px)'}[c.id] || 'calc(50% - 24px)'; p.style.top = '42px';
+      p.innerHTML = still(c.id, b.dataset.tool, {num:c.num});
+    });
+    c.ind.innerHTML = indicator(c.id, t, c.num);
+  }
+  if (!c.inside || !c.pos) return;
+  hit(c);
+  const {x,y,w} = c.pos;
+  c.cv.style.cursor = c.over ? 'move' : c.id === 'D' ? (c.drag ? 'crosshair' : `url("data:image/svg+xml,${encodeURIComponent(crossSvg(t))}") 16 32, crosshair`) : 'default';
+  const show = c.id !== 'D' && !c.drag && !c.over && (c.id !== 'C' || c.flash);
+  c.ind.classList.toggle('off', !show);
+  const iw = c.ind.offsetWidth, ih = c.ind.offsetHeight;
+  const ix = x+12+iw > w-4 ? x-iw-6 : x+12, iy = y-ih-3 < 4 ? y+24 : y-ih-3;
+  c.ind.style.left = ix+'px'; c.ind.style.top = iy+'px';
+}
+function add(c, tag, attrs, cls='el'){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (cls) n.setAttribute('class', cls);
+  c.draw.append(n); return n;
+}
+function down(c, e){
+  track(c, e); if (c.over) return;
+  const {x,y} = c.pos, s = state, t = s.tool;
+  if (t === 'text') { add(c,'text',{x, y:y+6, fill:s.color, 'font-size':12+s.thick*3, 'font-weight':600}).textContent = '텍스트'; return render(c); }
+  if (t === 'number') {
+    const g = add(c,'g',{});
+    g.innerHTML = `<circle cx="${x}" cy="${y}" r="${12+s.thick}" fill="${s.color}" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="${s.color==='#FFFFFF'?'#111':'#fff'}">${c.num++}</text>`;
+    return render(c);
+  }
+  c.cv.setPointerCapture(e.pointerId);
+  c.drag = {x, y, t, n:null};
+  render(c, true);
+}
+function shape(c){
+  const d = c.drag, {w,h} = c.pos, x = Math.max(0,Math.min(w,c.pos.x)), y = Math.max(0,Math.min(h,c.pos.y));
+  d.n?.remove(); d.n = null;
+  if (Math.hypot(x-d.x, y-d.y) < 3) return;
+  const box = {x:Math.min(x,d.x), y:Math.min(y,d.y), width:Math.abs(x-d.x), height:Math.abs(y-d.y)};
+  const st = {stroke:state.color, 'stroke-width':state.thick, 'stroke-linecap':'round', 'stroke-linejoin':'round', fill:'none'};
+  if (d.t === 'rect') d.n = add(c,'rect',{...box, rx:6, ...st});
+  if (d.t === 'line') d.n = add(c,'line',{x1:d.x,y1:d.y,x2:x,y2:y,...st});
+  if (d.t === 'arrow') {
+    const L = Math.hypot(x-d.x,y-d.y), ux=(x-d.x)/L, uy=(y-d.y)/L, hl=Math.max(12,state.thick*4), hh=hl*.55, bx=x-ux*hl, by=y-uy*hl;
+    d.n = add(c,'path',{...st, fill:state.color, d:`M${d.x} ${d.y}L${bx} ${by}M${x} ${y}L${bx-uy*hh} ${by+ux*hh}L${bx+uy*hh} ${by-ux*hh}Z`});
+  }
+  if (d.t === 'mosaic') d.n = add(c,'rect',{...box, fill:'url(#mz)'});
+  if (d.t === 'crop') d.n = add(c,'rect',{...box, fill:'rgba(10,132,255,.15)', stroke:'#0a84ff', 'stroke-width':1.5, 'stroke-dasharray':'4 3'}, '');
+}
+function up(c){
+  if (!c.drag) return;
+  if (c.drag.t === 'crop') c.drag.n?.remove(); // 목업에서는 자르지 않고 영역만 보여 준다
+  c.drag = null;
+  const p = c.pos; c.inside = p.x >= 0 && p.y >= 0 && p.x <= p.w && p.y <= p.h;
+  render(c);
+}
+function setTool(t){
+  state.tool = t;
+  cvs.forEach(c => { c.pending = true; if (c.drag) { c.drag.n?.remove(); c.drag = null; } if (c.inside && c.id === 'C') flash(c); });
+  sync();
+}
+function sync(){
+  document.querySelectorAll('#tools .tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === state.tool));
+  document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', b.dataset.color === state.color));
+  document.querySelectorAll('.tk').forEach(b => b.setAttribute('aria-pressed', +b.dataset.thick === state.thick));
+  const t = TOOLS.find(x => x[0] === state.tool);
+  $('#now').textContent = `지금 도구: ${t[1]} (${t[2]})`;
+  cvs.forEach(c => render(c));
+}
+build();
+document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><pattern id="mz" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#9ca3af"/><path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#6b7280"/></pattern></defs></svg>');
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tool) setTool(b.dataset.tool);
+  if (b.dataset.color) { state.color = b.dataset.color; sync(); }
+  if (b.dataset.thick) { state.thick = +b.dataset.thick; sync(); }
+  if (b.id === 'clear') { cvs.forEach(c => { c.draw.innerHTML = ''; c.num = 1; }); sync(); }
+});
+// 한글 입력 상태에서도 되도록 글자가 아니라 키 위치(code)로 본다
+['keydown','keyup'].forEach(n => document.addEventListener(n, e => {
+  if (e.key === 'Control') { ctrl = n === 'keydown'; cvs.forEach(c => render(c, true)); }
+}));
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const t = TOOLS.find(x => 'Key'+x[2] === e.code);
+  if (t) { e.preventDefault(); setTool(t[0]); }
+});
+addEventListener('resize', () => cvs.forEach(c => render(c)));
+sync();
+</script>
+</body>
+</html>
