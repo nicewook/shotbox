@@ -241,11 +241,11 @@
             </Viewbox>
             </ScrollViewer>
 
-            <!-- 섬네일 전환 보호 띠(P11): 편집 내용이 있을 때 다른 캡처를 열면 먼저 묻는다 -->
+            <!-- 전환 보호 띠(P11): 편집 내용이 있을 때 다른 캡처를 열거나 새 캡처가 들어오면 먼저 묻는다 -->
             <Border x:Name="ConfirmBand" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,12,0,0"
                     Background="#F2262729" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="9" Padding="14,8">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="편집 내용이 있습니다. 버리고 다른 캡처를 열까요?" VerticalAlignment="Center" FontSize="12.5"/>
+                    <TextBlock x:Name="ConfirmText" VerticalAlignment="Center" FontSize="12.5"/>
                     <Button x:Name="BtnConfirmOpen" Style="{StaticResource Pill}" Content="버리고 열기 (Enter)" Margin="12,0,0,0"/>
                     <Button x:Name="BtnConfirmCancel" Style="{StaticResource Pill}" Content="취소 (Esc)"/>
                 </StackPanel>

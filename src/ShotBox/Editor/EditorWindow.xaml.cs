@@ -34,7 +34,11 @@ public partial class EditorWindow : Window
     private double? _userZoom; // null = 창에 맞춤. 값이 있으면 물리 픽셀 기준 배율(1 = 100%)
     private double _dpiK = 1;  // 96/dpi
     private string? _currentPath;
-    private string? _pendingPath; // 전환 보호 띠가 묻고 있는 섬네일 경로
+    private Pending? _pending; // 전환 보호 띠가 묻고 있는 캡처
+    private WindowState _visibleState = WindowState.Normal; // 최소화 직전 상태(새 캡처가 오면 이 상태로 되살린다)
+
+    /// <summary>띠에서 "버리고 열기"를 누르면 열 캡처. 새 캡처는 Image가 있고(히스토리 저장이 실패해도 열린다), 섬네일은 Path만 있다.</summary>
+    private sealed record Pending(string? Path, BitmapSource? Image);
 
     private sealed record ToolDef(Tool Tool, string Icon, string Label, string Key);
     private static readonly ToolDef[] Tools =
@@ -96,6 +100,41 @@ public partial class EditorWindow : Window
         RefreshState();
     }
 
+    // ─── 새 캡처 받기(창 하나만 사용) ─────────────────────────
+
+    /// <summary>
+    /// 이미 열린 편집 창에 새 캡처를 띄운다. 편집 내용이 있으면 전환 보호 띠로 먼저 묻는다(P11).
+    /// 새 캡처는 히스토리에 먼저 저장되므로 취소해도 아래 줄에 남는다.
+    /// </summary>
+    public void ShowCapture(BitmapSource image, string? historyPath)
+    {
+        if (WindowState == WindowState.Minimized) WindowState = _visibleState;
+        _annotator.CommitTextEditing();
+        if (_annotator.CanUndo)
+        {
+            AskSwitch(new Pending(historyPath, image), "새 캡처가 들어왔습니다. 지금 편집을 버리고 열까요?");
+            return;
+        }
+        OpenCapture(image, historyPath);
+    }
+
+    /// <summary>텍스트 상자에 남은 포커스를 걷어 도구 키·Enter·Esc가 창으로 오게 한다.</summary>
+    public void FocusCanvas()
+    {
+        _annotator.CommitTextEditing();
+        Focus();
+    }
+
+    private void OpenCapture(BitmapSource image, string? historyPath)
+    {
+        HideConfirm();
+        _annotator.Load(image);
+        _currentPath = historyPath;
+        _userZoom = null; // 새 캡처는 창에 맞춤으로 시작
+        ApplyZoom();
+        MarkCurrentThumb();
+    }
+
     // ─── 창 조절(커스텀 제목줄) ───────────────────────────────
 
     private void BuildCaption()
@@ -107,6 +146,7 @@ public partial class EditorWindow : Window
 
     private void ApplyWindowState()
     {
+        if (WindowState != WindowState.Minimized) _visibleState = WindowState;
         bool max = WindowState == WindowState.Maximized;
         // WindowChrome 창은 최대화하면 크기 조절 테두리만큼 화면 밖으로 밀린다. 그만큼 안쪽 여백을 준다.
         Root.Margin = max ? new Thickness(8) : new Thickness(0);
@@ -257,7 +297,7 @@ public partial class EditorWindow : Window
         };
         HelpIcon.Child = Icons.Make("help", 14, 1.5, (Brush)FindResource("FgDim"));
         HelpIcon.ToolTip = new TextBlock { Text = ShortcutHelp, FontSize = 12, LineHeight = 20 };
-        BtnConfirmOpen.Click += (_, _) => { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); };
+        BtnConfirmOpen.Click += (_, _) => OpenPending();
         BtnConfirmCancel.Click += (_, _) => HideConfirm();
     }
 
@@ -395,7 +435,7 @@ public partial class EditorWindow : Window
         if (ConfirmBand.Visibility == Visibility.Visible)
         {
             if (key == Key.Escape) { HideConfirm(); e.Handled = true; return; }
-            if (key == Key.Enter) { var p = _pendingPath; HideConfirm(); if (p is not null) OpenFromHistory(p); e.Handled = true; return; }
+            if (key == Key.Enter) { OpenPending(); e.Handled = true; return; }
             if (!ctrl) return; // 띠가 떠 있는 동안 도구 키는 무시, Ctrl 조합(복사·되돌리기 등)은 통과
         }
 
@@ -466,6 +506,7 @@ public partial class EditorWindow : Window
     {
         var s = App.Current.Settings;
         try { Directory.CreateDirectory(s.SaveFolder); } catch { }
+        var img = _annotator.Render(); // 대화상자가 떠 있는 동안 새 캡처가 이 창에 들어올 수 있어 먼저 만들어 둔다
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Filter = "PNG 이미지|*.png",
@@ -476,7 +517,7 @@ public partial class EditorWindow : Window
         if (dlg.ShowDialog(this) != true) return;
         try
         {
-            ImageIO.SavePng(_annotator.Render(), dlg.FileName);
+            ImageIO.SavePng(img, dlg.FileName);
             StatusText.Text = $"저장: {dlg.FileName}";
         }
         catch (Exception ex)
@@ -511,7 +552,7 @@ public partial class EditorWindow : Window
             catch (Exception ex) { ErrorLog.Write("thumb", ex); }
         }
         Dispatcher.BeginInvoke(MarkCurrentThumb, System.Windows.Threading.DispatcherPriority.Loaded); // 새 셀이 레이아웃된 뒤 BringIntoView
-        if (_pendingPath is not null && !paths.Contains(_pendingPath, StringComparer.OrdinalIgnoreCase)) HideConfirm();
+        if (_pending is { Image: null, Path: { } pending } && !paths.Contains(pending, StringComparer.OrdinalIgnoreCase)) HideConfirm();
     }
 
     private FrameworkElement MakeThumbCell(ThumbItem item)
@@ -554,16 +595,31 @@ public partial class EditorWindow : Window
         _annotator.CommitTextEditing();
         if (_annotator.CanUndo)
         {
-            _pendingPath = path;
-            ConfirmBand.Visibility = Visibility.Visible;
+            AskSwitch(new Pending(path, null), "편집 내용이 있습니다. 버리고 다른 캡처를 열까요?");
             return;
         }
+        HideConfirm();
         OpenFromHistory(path);
+    }
+
+    private void AskSwitch(Pending pending, string text)
+    {
+        _pending = pending;
+        ConfirmText.Text = text;
+        ConfirmBand.Visibility = Visibility.Visible;
+    }
+
+    private void OpenPending()
+    {
+        var p = _pending;
+        HideConfirm();
+        if (p?.Image is not null) OpenCapture(p.Image, p.Path);
+        else if (p?.Path is not null) OpenFromHistory(p.Path);
     }
 
     private void HideConfirm()
     {
-        _pendingPath = null;
+        _pending = null;
         ConfirmBand.Visibility = Visibility.Collapsed;
     }
 

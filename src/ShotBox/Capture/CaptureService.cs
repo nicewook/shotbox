@@ -19,6 +19,7 @@ public sealed class CaptureService
     private Int32Rect _virtualBounds;
     private bool _busy;
     private WindowSnapshot? _windows;
+    private EditorWindow? _editor; // 편집 창은 하나만 쓴다(2026-12-16 사용자 결정)
 
     public CaptureService(App app) => _app = app;
 
@@ -152,12 +153,23 @@ public sealed class CaptureService
 
             if (s.OpenEditor)
             {
-                var editor = new EditorWindow(image, historyPath);
-                editor.Show();
+                var editor = _editor;
+                if (editor is null)
+                {
+                    editor = new EditorWindow(image, historyPath);
+                    editor.Closed += (_, _) => _editor = null;
+                    editor.Show();
+                    _editor = editor;
+                }
+                else
+                {
+                    editor.ShowCapture(image, historyPath);
+                }
                 // 단축키를 누른 순간 다른 앱이 포그라운드라 활성화가 거부될 수 있어 Topmost를 잠깐 켰다 끈다.
                 editor.Topmost = true;
                 editor.Activate();
                 editor.Topmost = false;
+                editor.FocusCanvas();
             }
         }
         finally
