@@ -121,6 +121,9 @@ public partial class EditorWindow : Window
         OpenCapture(image, historyPath);
     }
 
+    /// <summary>닫으면 사라질 편집 내용이 있는지.</summary>
+    public bool HasEdits => _annotator.CanUndo;
+
     /// <summary>텍스트 상자에 남은 포커스를 걷어 도구 키·Enter·Esc가 창으로 오게 한다.</summary>
     public void FocusCanvas()
     {

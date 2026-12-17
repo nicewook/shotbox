@@ -30,6 +30,9 @@ public partial class SettingsWindow : Window
             var dlg = new Microsoft.Win32.OpenFolderDialog { InitialDirectory = TbFolder.Text, Title = "자동 저장 폴더" };
             if (dlg.ShowDialog(this) == true) TbFolder.Text = dlg.FolderName;
         };
+        CbUpdate.IsChecked = s.AutoUpdateCheck;
+        LblVersion.Text = $"현재 버전 {UpdateService.Current}";
+        BtnUpdate.Click += (_, _) => App.Current.OpenUpdate();
         BtnOk.Click += (_, _) => Save();
         BtnCancel.Click += (_, _) => Close();
     }
@@ -68,6 +71,7 @@ public partial class SettingsWindow : Window
         s.SaveFolder = TbFolder.Text.Trim();
         s.OpenEditor = CbEditor.IsChecked == true;
         s.HistoryLimit = limit;
+        s.AutoUpdateCheck = CbUpdate.IsChecked == true;
         if (!App.Current.SaveSettings(s)) return;
 
         // 자동 실행은 settings.json이 아니라 레지스트리 Run 키가 원본이다. 켜져 있으면 경로도 지금 exe로 맞춘다.

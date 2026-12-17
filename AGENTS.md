@@ -26,9 +26,11 @@ Claude Code와 Codex가 함께 읽는 저장소 지침이다. CLAUDE.md는 `@AGE
 dotnet build D:\dev\shotbox\src\ShotBox -c Debug      # 개발 빌드
 D:\dev\shotbox\publish.ps1                            # 배포본 → dist\shotbox.exe (실행 중 shotbox를 먼저 멈추고, 수정 시각이 안 바뀌면 실패 처리)
 Start-Process D:\dev\shotbox\dist\shotbox.exe         # 사용자용 실행은 항상 dist 배포본
+pwsh D:\dev\shotbox\release.ps1                       # 공개 릴리스(사용자 지시 때만). 절차는 README "빌드와 배포"
 ```
 
 - 사용자가 쓰는 실행 파일은 `dist\shotbox.exe` 하나다. Debug 빌드(`bin\`)를 사용자용으로 띄우지 않는다.
+- 공개 저장소 `nicewook/shotbox-releases`에는 exe·릴리스 노트만 올린다. 소스·내부 정보는 올리지 않고, `CHANGELOG.md`는 공개되는 글로 쓴다.
 - `dist/`, `bin/`, `obj/`는 git 제외. 집 PC로 전달할 때는 매터모스트 셀프 DM에 올린다(150MB 미만, 사용자 지시 때만).
 - 설정 `%AppData%\shotbox\settings.json`, 히스토리 `%LocalAppData%\shotbox\history`, 오류 `%LocalAppData%\shotbox\error.log`, 단축키·캡처 진입 추적 `%LocalAppData%\shotbox\trace.log`(`WM_HOTKEY id=…` 줄이 없으면 OS·RDP가 키를 안 넘긴 것, `StartRegion busy=True`면 앱 쪽 문제).
 

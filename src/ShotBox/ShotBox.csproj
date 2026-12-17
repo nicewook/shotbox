@@ -10,8 +10,11 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>shotbox</AssemblyName>
     <RootNamespace>ShotBox</RootNamespace>
-    <Version>0.1.0</Version>
-    <Authors>hsjeong</Authors>
+    <Version>0.2.0</Version>
+    <Authors>shotbox</Authors>
+    <!-- 공개 배포 exe에 소스 경로(사용자 폴더)가 남지 않게 한다. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap>$(MSBuildProjectDirectory)=/shotbox</PathMap>
     <Product>shotbox</Product>
     <!-- 배포 B안(2026-11-08 결정): framework-dependent 단일 exe. 실행 PC에 .NET 10 Desktop Runtime 필요. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

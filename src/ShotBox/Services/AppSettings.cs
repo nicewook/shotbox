@@ -29,6 +29,9 @@ public sealed class AppSettings
     /// <summary>섬네일 스트립에 남길 최근 캡처 개수.</summary>
     public int HistoryLimit { get; set; } = 50;
 
+    /// <summary>시작할 때와 하루 한 번 새 버전을 확인해 알린다. 설치는 사용자가 누를 때만.</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+
     public string LastColor { get; set; } = "#FF3B30";
     public double LastThickness { get; set; } = 4;
 

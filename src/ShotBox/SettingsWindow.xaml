@@ -23,6 +23,9 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="단축키" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -36,7 +39,7 @@
         <TextBlock Grid.Row="3" Grid.Column="0" Text="전체 화면(커서 모니터)" VerticalAlignment="Center"/>
         <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="TbFull" Margin="0,2"/>
 
-        <TextBlock Grid.Row="4" Grid.ColumnSpan="3" Foreground="Gray" FontSize="11" Margin="0,2,0,10"
+        <TextBlock Grid.Row="4" Grid.ColumnSpan="3" Foreground="Gray" FontSize="11" Margin="0,2,0,10" TextWrapping="Wrap"
                    Text="형식: Ctrl / Alt / Shift / Win 조합 + 키. 예) Alt+Shift+4, Ctrl+PrintScreen, F9. 비우면 전체 화면 단축키는 등록하지 않습니다."/>
 
         <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="저장" FontWeight="Bold" Margin="0,0,0,6"/>
@@ -56,7 +59,14 @@
         <CheckBox Grid.Row="10" Grid.ColumnSpan="3" x:Name="CbStartup" Content="Windows 로그인 시 자동 실행" Margin="0,2"/>
         <TextBlock Grid.Row="11" Grid.ColumnSpan="3" x:Name="LblStartup" Foreground="Gray" FontSize="11" Margin="0,2,0,0" TextWrapping="Wrap"/>
 
-        <StackPanel Grid.Row="12" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+        <TextBlock Grid.Row="12" Grid.ColumnSpan="3" Text="업데이트" FontWeight="Bold" Margin="0,14,0,6"/>
+        <CheckBox Grid.Row="13" Grid.ColumnSpan="3" x:Name="CbUpdate" Content="새 버전 자동 확인(시작할 때와 하루 한 번, 설치는 직접)" VerticalAlignment="Center" Margin="0,2"/>
+        <StackPanel Grid.Row="14" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,4,0,0">
+            <Button x:Name="BtnUpdate" Content="지금 확인" Padding="10,2"/>
+            <TextBlock x:Name="LblVersion" Foreground="Gray" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
+        </StackPanel>
+
+        <StackPanel Grid.Row="15" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
             <TextBlock x:Name="LblInfo" Foreground="Gray" FontSize="11" VerticalAlignment="Center" Margin="0,0,12,0"/>
             <Button x:Name="BtnOk" Content="저장" Width="80" Margin="0,0,6,0" IsDefault="True"/>
             <Button x:Name="BtnCancel" Content="취소" Width="80" IsCancel="True"/>

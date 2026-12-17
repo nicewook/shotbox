@@ -23,6 +23,9 @@ public sealed class CaptureService
 
     public CaptureService(App app) => _app = app;
 
+    /// <summary>열린 편집 창에 편집 내용이 있는지(업데이트로 다시 시작하기 전에 묻는다).</summary>
+    public bool HasEdits => _editor?.HasEdits == true;
+
     /// <summary>오버레이 호버용: 점 아래 창(control=true면 자식 컨트롤) 영역.</summary>
     public WindowSnapshot.Item? WindowAt(int x, int y, bool control) => _windows?.At(x, y, control);
 

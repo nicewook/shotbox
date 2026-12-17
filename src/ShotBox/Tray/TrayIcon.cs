@@ -13,9 +13,12 @@ public sealed class TrayIcon : IDisposable
     private readonly WF.ToolStripMenuItem _miWindow;
     private readonly WF.ToolStripMenuItem _miFull;
 
+    private readonly WF.ToolStripMenuItem _miUpdate;
+    private Action? _balloonClick;
+
     private IntPtr _foregroundAtMenuOpen;
 
-    public TrayIcon(Action onRegion, Action<IntPtr?> onWindow, Action onFullscreen, Action onSettings, Action onOpenFolder, Action onExit)
+    public TrayIcon(Action onRegion, Action<IntPtr?> onWindow, Action onFullscreen, Action onSettings, Action onOpenFolder, Action onUpdate, Action onExit)
     {
         var menu = new WF.ContextMenuStrip();
         // 메뉴가 뜨면 포그라운드가 작업 표시줄로 바뀌므로, 뜨기 직전의 창을 기억해 둔다(코드검수 M2).
@@ -29,6 +32,8 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add(new WF.ToolStripMenuItem("저장 폴더 열기", null, (_, _) => onOpenFolder()));
         menu.Items.Add(new WF.ToolStripMenuItem("설정…", null, (_, _) => onSettings()));
+        _miUpdate = new WF.ToolStripMenuItem("업데이트 확인…", null, (_, _) => onUpdate());
+        menu.Items.Add(_miUpdate);
         menu.Items.Add(new WF.ToolStripSeparator());
         menu.Items.Add(new WF.ToolStripMenuItem("종료", null, (_, _) => onExit()));
 
@@ -43,6 +48,7 @@ public sealed class TrayIcon : IDisposable
         {
             if (e.Button == WF.MouseButtons.Left) onRegion();
         };
+        _icon.BalloonTipClicked += (_, _) => _balloonClick?.Invoke();
     }
 
     public void SetHotkeyText(AppSettings s)
@@ -53,8 +59,12 @@ public sealed class TrayIcon : IDisposable
         _icon.Text = $"shotbox · {s.HotkeyRegion}";
     }
 
-    public void Notify(string title, string text)
+    /// <summary>새 버전을 찾으면 메뉴 글자를 바꿔, 알림을 놓쳐도 메뉴에서 보이게 한다.</summary>
+    public void SetUpdateAvailable(string version) => _miUpdate.Text = $"새 버전 {version} 설치…";
+
+    public void Notify(string title, string text, Action? onClick = null)
     {
+        _balloonClick = onClick;
         try { _icon.ShowBalloonTip(2500, title, text, WF.ToolTipIcon.None); } catch { }
     }
 
